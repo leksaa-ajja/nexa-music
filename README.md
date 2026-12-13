@@ -1,7 +1,7 @@
-# Nexa Music v3
+# Era Manager v3
 
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=E63946&height=220&section=header&text=Nexa%20Music%20v3&fontSize=52&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=TypeScript%20Discord%20Music%20Bot%20%7C%20Riffy%20%2B%20Lavalink%20v4%20%7C%20Components%20V2&descAlignY=60&descAlign=50" alt="Nexa Music v3 banner" />
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=E63946&height=220&section=header&text=Era%20Manager%20v3&fontSize=52&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=TypeScript%20Discord%20Music%20Bot%20%7C%20Riffy%20%2B%20Lavalink%20v4%20%7C%20Components%20V2&descAlignY=60&descAlign=50" alt="Era Manager v3 banner" />
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 ## Overview
 
-Nexa Music v3 is a TypeScript Discord music bot built on `discord.js` v14, `riffy`, and Lavalink v4. It focuses on clean interaction design, stronger runtime safety, and a scalable codebase.
+Era Manager v3 is a TypeScript Discord music bot built on `discord.js` v14, `riffy`, and Lavalink v4. It focuses on clean interaction design, stronger runtime safety, and a scalable codebase.
 
 v3 introduces four new commands (`/search`, `/bassboost`, `/speed`, `/grab`), full environment variable configuration, bug fixes for prefix adapter user resolution and duplicate handlers, improved queue display, and zero TypeScript type errors.
 
