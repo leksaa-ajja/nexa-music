@@ -1,5 +1,5 @@
 /**
- * Project: Nexa Music
+ * Project: Era Manager
  * Author: KoDdy, Razi
  * Organization: Infinity
  *
@@ -64,7 +64,7 @@ client.riffy = new Riffy(client, client.config.nodes, {
 });
 
 printBanner();
-log("info", "version", "Nexa Music v3.0.0 starting up");
+log("info", "version", "Era Manager v3.0.0 starting up");
 
 process.on("unhandledRejection", (reason, promise) => {
   log("error", "process", "Unhandled promise rejection", { reason, promise });
