@@ -1,0 +1,1 @@
+{"version":3,"file":"nodeDisconnect.d.ts","sourceRoot":"","sources":["../../../../src/events/riffy/node/nodeDisconnect.ts"],"names":[],"mappings":"AAAA;;;;;;;;;GASG;AAEH,OAAO,KAAK,EAAE,UAAU,EAAE,MAAM,SAAS,CAAC;AAO1C,MAAM,CAAC,OAAO,UAAU,sBAAsB,CAAC,MAAM,EAAE,UAAU,GAAG,IAAI,CA8CvE"}

@@ -1,0 +1,100 @@
+"use strict";
+/**
+ * Project: Nexa Music
+ * Author: KoDdy, Razi
+ * Organization: Infinity
+ *
+ * This project is open-source and free to use, modify, and distribute.
+ * If you encounter any issues, errors, or have questions,
+ * please contact us through the official support server:
+ * https://discord.gg/fbu64BmPFD
+ */
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = registerMessageCreate;
+const discord_js_1 = require("discord.js");
+const commands_1 = require("../../../utils/commands.js");
+const discord_1 = require("../../../utils/discord.js");
+const topgg_1 = require("../../../utils/topgg.js");
+function registerMessageCreate(client) {
+    client.on("messageCreate", async (message) => {
+        try {
+            const args = (0, commands_1.ensureMessageContent)(message, client.config.prefix);
+            if (!args || !message.guild) {
+                return;
+            }
+            const commandName = args.shift()?.toLowerCase();
+            if (!commandName) {
+                return;
+            }
+            const command = (0, commands_1.getPrefixCommand)(client, commandName);
+            if (!command) {
+                return;
+            }
+            const permissionChannel = message.channel;
+            if (command.developerOnly && !client.config.developers.includes(message.author.id)) {
+                await message.channel.send((0, discord_1.panelMessage)({ panel: { eyebrow: "Restricted", title: "Developer only", description: `${command.name} is reserved for developers.` } }));
+                return;
+            }
+            if (command.voteOnly) {
+                const voted = await (0, topgg_1.hasTopggVote)(client, message.author.id);
+                if (!voted) {
+                    const voteButton = (0, discord_1.buildTopggVoteButton)(client.config.clientid);
+                    await message.channel.send((0, discord_1.panelMessage)({
+                        panel: {
+                            eyebrow: "Vote required",
+                            title: "Top.gg vote required",
+                            description: "Vote for the bot on Top.gg to unlock this command.",
+                        },
+                        components: voteButton ? [voteButton] : undefined,
+                    }));
+                    return;
+                }
+            }
+            if (command.userPermissions?.length && message.member) {
+                const permissions = discord_js_1.PermissionsBitField.resolve(command.userPermissions);
+                if (!permissionChannel.permissionsFor(message.member)?.has(permissions)) {
+                    await message.channel.send((0, discord_1.panelMessage)({ panel: { eyebrow: "Permissions", title: "Missing permissions", description: `You need these permissions: ${command.userPermissions.join(", ")}.` } }));
+                    return;
+                }
+            }
+            if (command.clientPermissions?.length && message.guild.members.me) {
+                const permissions = discord_js_1.PermissionsBitField.resolve(command.clientPermissions);
+                if (!permissionChannel.permissionsFor(message.guild.members.me)?.has(permissions)) {
+                    await message.channel.send((0, discord_1.panelMessage)({ panel: { eyebrow: "Permissions", title: "Bot permissions missing", description: `I need these permissions: ${command.clientPermissions.join(", ")}.` } }));
+                    return;
+                }
+            }
+            if (command.category === "music" && message.guild.members.me) {
+                const me = message.guild.members.me;
+                const voicePermissions = message.member?.voice.channel?.permissionsFor(me);
+                const textPermissions = permissionChannel.permissionsFor(me);
+                const missingVoice = !voicePermissions?.has([
+                    discord_js_1.PermissionsBitField.Flags.Connect,
+                    discord_js_1.PermissionsBitField.Flags.Speak,
+                    discord_js_1.PermissionsBitField.Flags.ViewChannel,
+                ]);
+                const missingText = !textPermissions?.has([
+                    discord_js_1.PermissionsBitField.Flags.ViewChannel,
+                    discord_js_1.PermissionsBitField.Flags.SendMessages,
+                    discord_js_1.PermissionsBitField.Flags.EmbedLinks,
+                ]);
+                if (missingVoice || missingText) {
+                    await message.channel.send((0, discord_1.panelMessage)({
+                        panel: {
+                            eyebrow: "Permissions",
+                            title: "Missing music permissions",
+                            description: "I need ViewChannel, SendMessages, EmbedLinks, Connect, and Speak permissions to run music commands.",
+                        },
+                    }));
+                    return;
+                }
+            }
+            await command.run(client, message, args);
+        }
+        catch (error) {
+            const messageText = error instanceof Error ? error.message : String(error);
+            await message.channel.send((0, discord_1.panelMessage)({ panel: { eyebrow: "Runtime error", title: "Message command failed", description: messageText } }));
+        }
+    });
+}
+//# sourceMappingURL=messageCreate.js.map
