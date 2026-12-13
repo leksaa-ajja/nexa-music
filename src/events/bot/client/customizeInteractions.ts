@@ -238,8 +238,11 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
       }
       if (action === "reset") {
         p.typeface = "Sakura"; p.effect = "Solid"; p.palette = "Lavender"; p.custom_color = null;
+        const restoredName = p.base_nickname ?? name;
+        await editBotProfile(client, guildId, { nick: restoredName });
+        p.base_nickname = restoredName;
         saveProfile(guildId, p);
-        await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents() });
+        await interaction.update({ embeds: [stylePanel(p, restoredName)], components: styleComponents() });
         return;
       }
       if (action === "preview") {
