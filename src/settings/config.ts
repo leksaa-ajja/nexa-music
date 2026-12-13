@@ -1,5 +1,5 @@
 /**
- * Project: Nexa Music v3
+ * Project: Era Manager v3
  * Author: KoDdy, Razi (Infinity)
  *
  * This project is open-source and free to use, modify, and distribute.
