@@ -1,7 +1,7 @@
 /**
  * Project: Era Manager
  * Server-specific customization of Era Manager's own guild profile.
- * All changes use Discord's current-application guild-member endpoint.
+ * All changes use Discord's Modify Current Member endpoint for this server only.
  */
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, ModalBuilder,
