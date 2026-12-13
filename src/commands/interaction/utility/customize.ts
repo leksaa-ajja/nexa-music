@@ -1,75 +1,52 @@
 /**
  * Project: Era Manager
- * Server-only profile customization for every member.
+ * Server-specific customization for Era Manager's own bot profile.
  */
-
-import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-} from "discord.js";
-import { db } from "@/storage/db";
-import { panelReply } from "@/utils/discord";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from "discord.js";
 import type { SlashCommand } from "@/types";
 
 const command: SlashCommand = {
   name: "customize",
-  description: "Customize your nickname and server bio.",
-  aliases: ["profile", "customise"],
+  description: "Customize Era Manager's profile in this server.",
+  aliases: ["customise", "botprofile"],
   category: "utility",
-  async run(_client, interaction) {
-    const guildId = interaction.guildId;
-    if (!guildId) {
-      await interaction.reply(panelReply({
-        ephemeral: true,
-        panel: {
-          eyebrow: "Customize Me",
-          title: "Server only",
-          description: "Use this feature inside a server.",
-        },
-      }));
+  async run(client, interaction) {
+    if (!interaction.guild) {
+      await interaction.reply({ content: "Use this command inside a server.", ephemeral: true });
       return;
     }
 
-    const profile = db.get<{ bio: string | null; base_nickname: string | null }>(
-      "SELECT bio, base_nickname FROM customize_profiles WHERE guild_id = ? AND user_id = ?",
-      [guildId, interaction.user.id],
+    const guild = interaction.guild;
+    const me = guild.members.me ?? await guild.members.fetch(client.user!.id);
+    const embed = new EmbedBuilder()
+      .setColor(0x8B72C8)
+      .setAuthor({ name: "Era Manager • Customize Me", iconURL: client.user?.displayAvatarURL() })
+      .setTitle("Personalize Era Manager")
+      .setDescription("Customize how **Era Manager** appears in this server. These settings affect the bot's server profile only — member profiles and the bot's global profile are never changed.")
+      .addFields(
+        { name: "Server Avatar", value: "Set a unique avatar for Era Manager here.", inline: true },
+        { name: "Server Banner", value: "Set a banner for Era Manager here.", inline: true },
+        { name: "Nickname", value: "Change the bot's nickname in this server.", inline: true },
+        { name: "Style My Name", value: "Choose a typeface, effect and color palette.", inline: true },
+        { name: "About Me", value: "Set the bot's server-specific bio.", inline: true },
+        { name: "Reset Profile", value: "Restore the bot's default server profile.", inline: true },
+      )
+      .setThumbnail(me.displayAvatarURL({ size: 256 }))
+      .setFooter({ text: "Era Manager • Server profile customization" });
+
+    const rowOne = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder().setCustomId("era_customize:avatar").setLabel("Set Avatar").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("era_customize:banner").setLabel("Set Banner").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("era_customize:nickname").setLabel("Nickname").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("era_customize:style").setLabel("Style My Name").setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId("era_customize:bio").setLabel("About Me").setStyle(ButtonStyle.Secondary),
+    );
+    const rowTwo = new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder().setCustomId("era_customize:reset").setLabel("Reset Profile").setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId("era_customize:view").setLabel("View My Avatar").setStyle(ButtonStyle.Secondary),
     );
 
-    const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setCustomId(`era_customize:${interaction.user.id}:nickname`)
-        .setLabel("Nickname")
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId(`era_customize:${interaction.user.id}:style`)
-        .setLabel("Style My Name")
-        .setStyle(ButtonStyle.Success),
-      new ButtonBuilder()
-        .setCustomId(`era_customize:${interaction.user.id}:bio`)
-        .setLabel("About Me")
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId(`era_customize:${interaction.user.id}:reset`)
-        .setLabel("Reset")
-        .setStyle(ButtonStyle.Danger),
-    );
-
-    await interaction.reply(panelReply({
-      ephemeral: true,
-      panel: {
-        eyebrow: "Customize Me",
-        title: "Your server profile",
-        description: "Personalize how you appear in this server. These settings do not change your global Discord profile.",
-        lines: [
-          `Current nickname: ${interaction.member && "displayName" in interaction.member ? interaction.member.displayName : interaction.user.username}`,
-          `Server bio: ${profile?.bio || "Not set"}`,
-          "Nickname changes require the bot to have Manage Nicknames and a role higher than yours.",
-          "Name styles apply Unicode text to your server nickname.",
-        ],
-      },
-      components: [buttons as any],
-    }));
+    await interaction.reply({ embeds: [embed], components: [rowOne, rowTwo], ephemeral: true });
   },
 };
 
