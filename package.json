@@ -1,6 +1,6 @@
 {
-  "name": "nexa-music",
-  "description": "discord music bot lavalink v4 riffy.",
+  "name": "era-manager",
+  "description": "Era Manager - Discord music bot powered by Riffy and Lavalink v4.",
   "version": "3.0.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
