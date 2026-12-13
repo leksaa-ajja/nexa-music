@@ -86,6 +86,26 @@ sqlite.exec(`
     text_channel_id TEXT,
     updated_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS customize_profiles (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    bio TEXT,
+    base_nickname TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS customize_bot_profiles (
+    guild_id TEXT PRIMARY KEY,
+    base_nickname TEXT,
+    bio TEXT,
+    typeface TEXT NOT NULL DEFAULT 'Sakura',
+    effect TEXT NOT NULL DEFAULT 'Solid',
+    palette TEXT NOT NULL DEFAULT 'Lavender',
+    custom_color TEXT,
+    updated_at TEXT NOT NULL
+  );
 `);
 const guildSettingsColumns = sqlite.all("PRAGMA table_info(guild_settings)");
 const guildSettingsColumnNames = new Set(guildSettingsColumns.map((column) => column.name));
