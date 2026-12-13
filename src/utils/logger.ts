@@ -1,5 +1,5 @@
 /**
- * Project: Nexa Music
+ * Project: Era Manager
  * Author: KoDdy, Razi
  * Organization: Infinity
  *
@@ -49,5 +49,5 @@ export function printBanner(): void {
   console.log(`${soft}NNNNE   EEEE XX AA  AA AA  ${reset}`);
   console.log(`${rose}NN NNE  EEE  XX AAAAAAAA   ${reset}`);
   console.log(`${red}NN  NNEEEE   XX AA    AA   ${reset}`);
-  console.log(`${soft}Nexa Music v3 | console online${reset}`);
+  console.log(`${soft}Era Manager v3 | console online${reset}`);
 }
