@@ -7,28 +7,54 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const discord_js_1 = require("discord.js");
 const command = {
     name: "customize",
-    description: "Customize Era Manager's profile in this server.",
+    description: "Open Era Manager's server profile studio.",
     aliases: ["customise", "botprofile"],
     category: "utility",
     prefixcmd: false,
     async run(client, interaction) {
         if (!interaction.guild) {
-            await interaction.reply({ content: "Use this command inside a server.", ephemeral: true });
+            await interaction.reply({ content: "Open this panel inside a server.", ephemeral: true });
             return;
         }
         const guild = interaction.guild;
         const me = guild.members.me ?? await guild.members.fetch(client.user.id);
-        const embed = new discord_js_1.EmbedBuilder()
+        const avatar = me.displayAvatarURL({ size: 512 });
+        const banner = me.bannerURL({ size: 1024 });
+        const profile = new discord_js_1.EmbedBuilder()
             .setColor(0x8B72C8)
-            .setAuthor({ name: "Era Manager • Customize Me", iconURL: client.user?.displayAvatarURL() })
-            .setTitle("Personalize Era Manager")
-            .setDescription("Customize how **Era Manager** appears in this server. These settings affect the bot's server profile only — member profiles and the bot's global profile are never changed.")
-            .addFields({ name: "Server Avatar", value: "Set a unique avatar for Era Manager here.", inline: true }, { name: "Server Banner", value: "Set a banner for Era Manager here.", inline: true }, { name: "Nickname", value: "Change the bot's nickname in this server.", inline: true }, { name: "Style My Name", value: "Choose a typeface, effect and color palette.", inline: true }, { name: "About Me", value: "Set the bot's server-specific bio.", inline: true }, { name: "Reset Profile", value: "Restore the bot's default server profile.", inline: true })
-            .setThumbnail(me.displayAvatarURL({ size: 256 }))
-            .setFooter({ text: "Era Manager • Server profile customization" });
-        const rowOne = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:avatar").setLabel("Set Avatar").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:banner").setLabel("Set Banner").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:nickname").setLabel("Nickname").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:style").setLabel("Style My Name").setStyle(discord_js_1.ButtonStyle.Success), new discord_js_1.ButtonBuilder().setCustomId("era_customize:bio").setLabel("About Me").setStyle(discord_js_1.ButtonStyle.Secondary));
-        const rowTwo = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:reset").setLabel("Reset Profile").setStyle(discord_js_1.ButtonStyle.Danger), new discord_js_1.ButtonBuilder().setCustomId("era_customize:view").setLabel("View My Avatar").setStyle(discord_js_1.ButtonStyle.Secondary));
-        await interaction.reply({ embeds: [embed], components: [rowOne, rowTwo], ephemeral: true });
+            .setAuthor({
+            name: "ERA MANAGER  /  PROFILE STUDIO",
+            iconURL: client.user?.displayAvatarURL(),
+        })
+            .setTitle("Your server. Your Era.")
+            .setDescription("Make **Era Manager** feel at home in this server. Build a server-specific identity with your own avatar, banner, nickname and bio.\n\n" +
+            "\`\`\`ini\n[ PROFILE PREVIEW ]\n" +
+            "Name   = " + (me.nickname ?? me.user.username) + "\n" +
+            "Server = " + guild.name.slice(0, 48) + "\n" +
+            "Status = Ready to customize\n\`\`\`")
+            .setThumbnail(avatar)
+            .addFields({ name: "01  /  Identity", value: "Avatar, banner and server nickname.", inline: true }, { name: "02  /  Appearance", value: "Typeface, decorative effects and preview colors.", inline: true }, { name: "03  /  About", value: "A short server-specific bio for the bot.", inline: true })
+            .setFooter({ text: "SERVER PROFILE ONLY  •  Your members' profiles are never touched" });
+        if (banner)
+            profile.setImage(banner);
+        const controls = new discord_js_1.EmbedBuilder()
+            .setColor(0x252536)
+            .setTitle("Customization controls")
+            .setDescription("**Identity**\n" +
+            "Set Avatar  ·  Set Banner  ·  Nickname\n\n" +
+            "**Appearance**\n" +
+            "Style My Name  ·  Typeface  ·  Effects  ·  Palette\n\n" +
+            "**Profile**\n" +
+            "About Me  ·  View Profile  ·  Reset Profile\n\n" +
+            "Changes are saved separately for each server. Discord controls which profile effects are available to bots; unsupported effects are shown as visual previews rather than falsely applied.");
+        const identityRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:avatar").setLabel("Avatar").setEmoji("🖼️").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:banner").setLabel("Banner").setEmoji("🌄").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:nickname").setLabel("Nickname").setEmoji("✏️").setStyle(discord_js_1.ButtonStyle.Secondary));
+        const styleRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:style").setLabel("Style My Name").setEmoji("✨").setStyle(discord_js_1.ButtonStyle.Primary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:bio").setLabel("About Me").setEmoji("💬").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:view").setLabel("Preview Profile").setEmoji("👁️").setStyle(discord_js_1.ButtonStyle.Secondary));
+        const manageRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:reset").setLabel("Reset Server Profile").setEmoji("↩️").setStyle(discord_js_1.ButtonStyle.Danger));
+        await interaction.reply({
+            embeds: [profile, controls],
+            components: [identityRow, styleRow, manageRow],
+            ephemeral: true,
+        });
     },
 };
 exports.default = command;
