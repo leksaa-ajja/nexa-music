@@ -120,6 +120,17 @@ sqlite.exec(`
     updated_at TEXT NOT NULL,
     PRIMARY KEY (guild_id, user_id)
   );
+
+  CREATE TABLE IF NOT EXISTS customize_bot_profiles (
+    guild_id TEXT PRIMARY KEY,
+    base_nickname TEXT,
+    bio TEXT,
+    typeface TEXT NOT NULL DEFAULT 'Sakura',
+    effect TEXT NOT NULL DEFAULT 'Solid',
+    palette TEXT NOT NULL DEFAULT 'Lavender',
+    custom_color TEXT,
+    updated_at TEXT NOT NULL
+  );
 `);
 
 const guildSettingsColumns = sqlite.all<{ name: string }>("PRAGMA table_info(guild_settings)");
