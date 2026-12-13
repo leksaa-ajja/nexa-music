@@ -10,6 +10,7 @@ const command: SlashCommand = {
   description: "Customize Era Manager's profile in this server.",
   aliases: ["customise", "botprofile"],
   category: "utility",
+  prefixcmd: false,
   async run(client, interaction) {
     if (!interaction.guild) {
       await interaction.reply({ content: "Use this command inside a server.", ephemeral: true });
