@@ -4,7 +4,7 @@ exports.default = registerCustomizeInteractions;
 /**
  * Project: Era Manager
  * Server-specific customization of Era Manager's own guild profile.
- * All changes use Discord's current-application guild-member endpoint.
+ * All changes use Discord's Modify Current Member endpoint for this server only.
  */
 const discord_js_1 = require("discord.js");
 const db_1 = require("../../../storage/db.js");
