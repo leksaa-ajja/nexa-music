@@ -111,6 +111,15 @@ sqlite.exec(`
     text_channel_id TEXT,
     updated_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS customize_profiles (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    bio TEXT,
+    base_nickname TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+  );
 `);
 
 const guildSettingsColumns = sqlite.all<{ name: string }>("PRAGMA table_info(guild_settings)");
