@@ -241,6 +241,27 @@ sqlite.exec(`
   );
   CREATE INDEX IF NOT EXISTS era_events_schedule ON era_events (guild_id, status, starts_at);
 
+  CREATE TABLE IF NOT EXISTS era_lockdown_sessions (
+    session_id TEXT PRIMARY KEY,
+    guild_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS era_lockdown_sessions_lookup
+    ON era_lockdown_sessions (guild_id, status, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS era_lockdown_overwrites (
+    session_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    original_send_messages TEXT NOT NULL,
+    restored INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (session_id, channel_id)
+  );
+  CREATE INDEX IF NOT EXISTS era_lockdown_overwrites_lookup
+    ON era_lockdown_overwrites (session_id, restored);
+
 
 `);
 // Multiple open tickets per creator are allowed. Remove the legacy restriction
