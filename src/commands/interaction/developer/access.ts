@@ -5,7 +5,7 @@
 import { ApplicationCommandOptionType } from "discord.js";
 import { db } from "@/storage/db";
 import { formatExpiry, getAccess, type AccessType } from "@/utils/access";
-import { panelReply } from "@/utils/discord";
+import { panelMessage, panelReply } from "@/utils/discord";
 import type { SlashCommand } from "@/types";
 
 const command: SlashCommand = {
@@ -97,7 +97,7 @@ const command: SlashCommand = {
         description: benefitName + " granted to <@" + target.id + "> for **" + days + " days**. Expiry: **" + expiry + "**.",
       },
     }));
-    await target.send(panelReply({
+    await target.send(panelMessage({
       panel: {
         eyebrow: "Era ! / Access Confirmation",
         title: benefitName + " granted",
