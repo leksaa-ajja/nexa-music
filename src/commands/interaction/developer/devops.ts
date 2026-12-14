@@ -1,0 +1,187 @@
+/**
+ * Era ! developer operations.
+ * Maintenance state and controlled developer announcements for the development server.
+ */
+import { ApplicationCommandOptionType, ChannelType } from "discord.js";
+import { db } from "@/storage/db";
+import { panelMessage, panelReply } from "@/utils/discord";
+import type { SlashCommand } from "@/types";
+
+const DEVELOPMENT_GUILD_ID = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
+
+const command: SlashCommand = {
+  name: "devops",
+  description: "Manage Era ! development-server operations.",
+  category: "developer",
+  guildOnly: true,
+  options: [
+    {
+      name: "action",
+      description: "Choose an operations action",
+      type: ApplicationCommandOptionType.String,
+      required: true,
+      choices: [
+        { name: "View operational status", value: "status" },
+        { name: "Enable maintenance mode", value: "maintenance-on" },
+        { name: "Disable maintenance mode", value: "maintenance-off" },
+        { name: "Publish developer announcement", value: "announce" },
+      ],
+    },
+    {
+      name: "reason",
+      description: "Maintenance reason or announcement text",
+      type: ApplicationCommandOptionType.String,
+      required: false,
+      max_length: 1500,
+    },
+    {
+      name: "channel",
+      description: "Destination channel for an announcement",
+      type: ApplicationCommandOptionType.Channel,
+      required: false,
+      channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement],
+    },
+  ],
+  async run(client, interaction) {
+    const guild = interaction.guild;
+    if (
+      !guild ||
+      interaction.guildId !== DEVELOPMENT_GUILD_ID ||
+      !client.config.developers.includes(interaction.user.id)
+    ) {
+      await interaction.reply(panelReply({
+        ephemeral: true,
+        panel: {
+          title: "Developer access required",
+          description: "Developer operations are restricted to configured bot developers in the Era ! development server.",
+        },
+      }));
+      return;
+    }
+
+    const action = interaction.options.getString("action", true);
+    const reason = interaction.options.getString("reason")?.trim() ?? "";
+    const now = Date.now();
+
+    db.run(
+      "INSERT OR IGNORE INTO era_ops_state (guild_id, maintenance_enabled, maintenance_reason, updated_by, updated_at) VALUES (?, 0, NULL, NULL, ?)",
+      [guild.id, now],
+    );
+
+    if (action === "maintenance-on" || action === "maintenance-off") {
+      if (action === "maintenance-on" && !reason) {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            title: "Maintenance reason required",
+            description: "Provide a short reason so the operations record explains why maintenance was enabled.",
+          },
+        }));
+        return;
+      }
+
+      const enabled = action === "maintenance-on" ? 1 : 0;
+      db.run(
+        "UPDATE era_ops_state SET maintenance_enabled = ?, maintenance_reason = ?, updated_by = ?, updated_at = ? WHERE guild_id = ?",
+        [enabled, enabled ? reason : null, interaction.user.id, now, guild.id],
+      );
+      db.run(
+        "INSERT INTO era_ops_events (guild_id, actor_id, event_type, details, created_at) VALUES (?, ?, ?, ?, ?)",
+        [guild.id, interaction.user.id, action, enabled ? reason : "Maintenance mode disabled", now],
+      );
+
+      await interaction.reply(panelReply({
+        ephemeral: true,
+        panel: {
+          eyebrow: "ERA ! / DEVELOPER OPERATIONS",
+          title: enabled ? "Maintenance state enabled" : "Maintenance state disabled",
+          description: enabled
+            ? "The maintenance state is now recorded for the development server."
+            : "The maintenance state has been cleared.",
+          lines: enabled
+            ? ["Reason: " + reason, "Changed by: <@" + interaction.user.id + ">", "Recorded persistently in SQLite."]
+            : ["Changed by: <@" + interaction.user.id + ">", "The previous maintenance reason has been cleared."],
+        },
+      }));
+      return;
+    }
+
+    if (action === "announce") {
+      const channel = interaction.options.getChannel("channel");
+      if (!reason || !channel || channel.type !== ChannelType.GuildText) {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            title: "Announcement details required",
+            description: "Provide announcement text and select a server text channel.",
+          },
+        }));
+        return;
+      }
+
+      const sent = await channel.send({
+        ...panelMessage({
+          panel: {
+            eyebrow: "ERA ! / DEVELOPER NOTICE",
+            title: "Developer Announcement",
+            description: reason,
+            lines: ["Published by <@" + interaction.user.id + ">"],
+          },
+        }),
+        allowedMentions: { parse: [], users: [] },
+      });
+
+      db.run(
+        "INSERT INTO era_ops_events (guild_id, actor_id, event_type, details, created_at) VALUES (?, ?, 'announcement', ?, ?)",
+        [guild.id, interaction.user.id, "Published to #" + channel.name + " (" + sent.id + ")", now],
+      );
+
+      await interaction.reply(panelReply({
+        ephemeral: true,
+        panel: {
+          title: "Announcement published",
+          description: "The developer notice was sent to <#" + channel.id + "> and recorded in the operations history.",
+        },
+      }));
+      return;
+    }
+
+    const state = db.get<{
+      maintenance_enabled: number;
+      maintenance_reason: string | null;
+      updated_by: string | null;
+      updated_at: number;
+    }>(
+      "SELECT maintenance_enabled, maintenance_reason, updated_by, updated_at FROM era_ops_state WHERE guild_id = ?",
+      [guild.id],
+    );
+
+    const recent = db.all<{ event_type: string; details: string; created_at: number }>(
+      "SELECT event_type, details, created_at FROM era_ops_events WHERE guild_id = ? ORDER BY created_at DESC LIMIT 5",
+      [guild.id],
+    );
+
+    await interaction.reply(panelReply({
+      ephemeral: true,
+      panel: {
+        eyebrow: "ERA ! / DEVELOPER OPERATIONS",
+        title: "Operations Status",
+        lines: [
+          "Maintenance state: " + (state?.maintenance_enabled ? "**Enabled**" : "**Disabled**"),
+          "Reason: " + (state?.maintenance_reason ?? "None"),
+          "Last changed: " + (state?.updated_at ? "<t:" + Math.floor(state.updated_at / 1000) + ":R>" : "Not recorded"),
+          "Last changed by: " + (state?.updated_by ? "<@" + state.updated_by + ">" : "Not recorded"),
+          "",
+          "**Recent operations**",
+          ...(recent.length
+            ? recent.map((event) => "**" + event.event_type + "** • <t:" + Math.floor(event.created_at / 1000) + ":R>\n" + event.details)
+            : ["No operations have been recorded yet."]),
+          "",
+          "Note: this records the development-server maintenance state; it does not automatically put the music bot into global maintenance mode.",
+        ],
+      },
+    }));
+  },
+};
+
+export default command;
