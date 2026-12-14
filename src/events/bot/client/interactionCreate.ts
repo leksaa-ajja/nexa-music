@@ -231,6 +231,11 @@ export default function registerInteractionCreate(client: NexaClient): void {
         return;
       }
 
+      if (command.premiumOnly && !getAccess(interaction.user.id, "special")) {
+        await interaction.reply(panelReply({ ephemeral: true, panel: { eyebrow: "Era ! / Special Access", title: "Special Access required", description: "This feature requires active Special Access. Claim it from the official access panel." } }));
+        return;
+      }
+
       if (command.voteOnly && !getAccess(interaction.user.id, "special")) {
         const voted = await hasTopggVote(client, interaction.user.id);
         if (!voted) {
