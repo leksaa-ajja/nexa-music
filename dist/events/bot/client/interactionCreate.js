@@ -54,6 +54,17 @@ function registerInteractionCreate(client) {
                 return;
             }
             const result = (0, access_1.claimAccess)(interaction.user.id, accessType);
+            if (result.status === "active") {
+                await interaction.reply((0, discord_1.panelReply)({
+                    ephemeral: true,
+                    panel: {
+                        eyebrow: "Era Manager / Access",
+                        title: "Already claimed",
+                        description: "You cannot claim this benefit again until your current access expires: **" + (0, access_1.formatExpiry)(result.record.expires_at) + "**.",
+                    },
+                }));
+                return;
+            }
             const benefitName = accessType === "no_prefix" ? "No-Prefix Access" : "Special Access";
             const expiry = (0, access_1.formatExpiry)(result.record.expires_at);
             try {
