@@ -16,12 +16,14 @@ import { db } from "@/storage/db";
 import { buildTopggVoteButton, panelMessage } from "@/utils/discord";
 import { hasTopggVote } from "@/utils/topgg";
 import type { NexaClient } from "@/types";
+import { getAccess, hasNoPrefixAccess } from "@/utils/access";
 
 export default function registerMessageCreate(client: NexaClient): void {
   client.on("messageCreate", async (message) => {
     try {
       const serverPrefix = db.get<{ prefix: string }>("SELECT prefix FROM guild_prefixes WHERE guild_id = ?", [message.guildId])?.prefix ?? client.config.prefix;
-      const args = ensureMessageContent(message, serverPrefix);
+      const noPrefixEnabled = hasNoPrefixAccess(message.author.id);
+      const args = ensureMessageContent(message, serverPrefix, noPrefixEnabled);
       if (!args || !message.guild) {
         return;
       }
@@ -43,7 +45,7 @@ export default function registerMessageCreate(client: NexaClient): void {
         return;
       }
 
-      if (command.voteOnly) {
+      if (command.voteOnly && !getAccess(message.author.id, "special")) {
         const voted = await hasTopggVote(client, message.author.id);
         if (!voted) {
           const voteButton = buildTopggVoteButton(client.config.clientid);
