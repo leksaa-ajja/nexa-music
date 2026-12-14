@@ -176,11 +176,17 @@ function registerTicketInteractions(client) {
                 // explicit creator, guild-owner, bot and staff permission overwrites.
                 // Only the request that successfully created the channel sends the
                 // single welcome/control message.
-                await ticketChannel.send({
-                    ...(0, discord_1.panelMessage)({ panel: { title: "Support Ticket", description: "Welcome <@" + interaction.user.id + ">. Describe your issue and include any useful context.", lines: ["A team member will respond as soon as possible.", "Use the controls below to close, reopen, manage members, or delete this ticket."] } }),
+                await ticketChannel.send((0, discord_1.panelMessage)({
+                    panel: {
+                        title: "Support Ticket",
+                        description: "Welcome <@" + interaction.user.id + ">. Describe your issue and include any useful context.",
+                        lines: [
+                            "A team member will respond as soon as possible.",
+                            "Use the controls below to close, reopen, manage members, or delete this ticket.",
+                        ],
+                    },
                     components: ticketControls(),
-                    allowedMentions: { users: [interaction.user.id] },
-                });
+                }));
                 await interaction.editReply((0, discord_1.panelEdit)({ panel: { title: "Ticket created", description: "Your private ticket is ready: <#" + ticketChannel.id + ">." } }));
             }
             catch (error) {
