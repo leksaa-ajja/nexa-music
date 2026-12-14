@@ -13,7 +13,6 @@ const command: SlashCommand = {
   description: "Manage temporary Era ! access grants.",
   category: "developer",
   developerOnly: true,
-  prefixcmd: false,
   options: [
     {
       name: "action",

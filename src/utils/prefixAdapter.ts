@@ -22,30 +22,22 @@ function sanitizeMessageOptions(options: Record<string, unknown>): MessageCreate
   return sanitized;
 }
 
-function parseOptionValues(command: SlashCommand, args: string[]): Map<string, string | number | undefined> {
-  const values = new Map<string, string | number | undefined>();
+function parseOptionValues(command: SlashCommand, args: string[]): Map<string, string | number | boolean | undefined> {
+  const values = new Map<string, string | number | boolean | undefined>();
   const options = Array.isArray(command.options) ? command.options : [];
   let cursor = 0;
-
   for (let index = 0; index < options.length; index += 1) {
     const option = options[index];
-    const raw = index === options.length - 1 ? args.slice(cursor).join(" ") : args[cursor];
-
-    if (!raw) {
-      values.set(option.name, undefined);
-      cursor += 1;
-      continue;
-    }
-
-    if (option.type === 10 || option.type === 4) {
-      values.set(option.name, Number(raw));
-    } else {
-      values.set(option.name, raw);
-    }
-
-    cursor += 1;
+    const consumesRest = index === options.length - 1 && option.type === 3;
+    const raw = consumesRest ? args.slice(cursor).join(" ") : args[cursor];
+    if (!raw) { values.set(option.name, undefined); continue; }
+    if (option.type === 10 || option.type === 4) values.set(option.name, Number(raw));
+    else if (option.type === 5) {
+      const normalized = raw.toLowerCase();
+      values.set(option.name, ["true", "yes", "on", "1"].includes(normalized) ? true : ["false", "no", "off", "0"].includes(normalized) ? false : undefined);
+    } else values.set(option.name, raw);
+    cursor += consumesRest ? args.length - cursor : 1;
   }
-
   return values;
 }
 
@@ -97,13 +89,18 @@ function createMessageInteraction(command: SlashCommand, message: Message, args:
         const value = parsed.get(name);
         if (typeof value !== "string") return null;
         const userId = extractUserIdFromMention(value);
-        if (userId) return message.guild?.members.cache.get(userId)?.user ?? null;
+        if (userId) return message.mentions.users.get(userId) ?? message.guild?.members.cache.get(userId)?.user ?? message.client.users.cache.get(userId) ?? null;
         const member = message.guild?.members.cache.find(
           (m) => m.user.username.toLowerCase() === value.toLowerCase() || m.displayName.toLowerCase() === value.toLowerCase()
         );
         return member?.user ?? null;
       },
     },
+      getBoolean(name: string, required?: boolean): boolean | null {
+        const value = parsed.get(name);
+        if (value === undefined && required) throw new Error("Missing required option: " + name);
+        return typeof value === "boolean" ? value : null;
+      },
     inGuild(): boolean {
       return Boolean(message.guild);
     },
