@@ -55,6 +55,7 @@ export interface BaseCommandOptions {
     prefixcmd?: boolean;
     developerOnly?: boolean;
     voteOnly?: boolean;
+    premiumOnly?: boolean;
     userPermissions?: PermissionResolvable[];
     clientPermissions?: PermissionResolvable[];
     guildOnly?: boolean;

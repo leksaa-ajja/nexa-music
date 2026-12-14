@@ -11,6 +11,7 @@ const command = {
     aliases: ["customise", "botprofile"],
     category: "utility",
     prefixcmd: false,
+    premiumOnly: true,
     async run(client, interaction) {
         if (!interaction.guild) {
             await interaction.reply({ content: "Open this panel inside a server.", ephemeral: true });

@@ -60,12 +60,12 @@ function truncate(value, maxLength) {
 function buildPanel(options) {
     const container = new discord_js_1.ContainerBuilder();
     const bodyLines = options.lines?.filter(Boolean) ?? [];
-    const label = options.eyebrow && options.eyebrow.toLowerCase().includes("era manager")
+    const label = options.eyebrow && options.eyebrow.toLowerCase().includes("era !")
         ? options.eyebrow
         : options.eyebrow
-            ? `ERA MANAGER  /  ${options.eyebrow}`
-            : "ERA MANAGER";
-    const eyebrow = `### ${label}\\n`;
+            ? `ERA !  /  ${options.eyebrow}`
+            : "ERA !";
+    const eyebrow = `### ${label}\n`;
     const header = `${eyebrow}## ${options.title}`;
     container.addTextDisplayComponents(new discord_js_1.TextDisplayBuilder().setContent(header));
     if (!options.subtle) {

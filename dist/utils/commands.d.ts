@@ -18,5 +18,5 @@ export declare function hasCurrentTrack(player: ExtendedPlayer | undefined): pla
     current: NonNullable<ExtendedPlayer["current"]>;
 };
 export declare function ensurePlayerConnection(client: NexaClient, guildId: string, voiceChannelId: string, textChannelId: string): Promise<ExtendedPlayer>;
-export declare function ensureMessageContent(message: Message, prefix: string): string[] | null;
+export declare function ensureMessageContent(message: Message, prefix: string, noPrefixEnabled?: boolean): string[] | null;
 //# sourceMappingURL=commands.d.ts.map

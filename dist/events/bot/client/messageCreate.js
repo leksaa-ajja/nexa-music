@@ -16,11 +16,13 @@ const commands_1 = require("../../../utils/commands.js");
 const db_1 = require("../../../storage/db.js");
 const discord_1 = require("../../../utils/discord.js");
 const topgg_1 = require("../../../utils/topgg.js");
+const access_1 = require("../../../utils/access.js");
 function registerMessageCreate(client) {
     client.on("messageCreate", async (message) => {
         try {
             const serverPrefix = db_1.db.get("SELECT prefix FROM guild_prefixes WHERE guild_id = ?", [message.guildId])?.prefix ?? client.config.prefix;
-            const args = (0, commands_1.ensureMessageContent)(message, serverPrefix);
+            const noPrefixEnabled = (0, access_1.hasNoPrefixAccess)(message.author.id);
+            const args = (0, commands_1.ensureMessageContent)(message, serverPrefix, noPrefixEnabled);
             if (!args || !message.guild) {
                 return;
             }
@@ -37,7 +39,11 @@ function registerMessageCreate(client) {
                 await message.channel.send((0, discord_1.panelMessage)({ panel: { eyebrow: "Restricted", title: "Developer only", description: `${command.name} is reserved for developers.` } }));
                 return;
             }
-            if (command.voteOnly) {
+            if (command.premiumOnly && !(0, access_1.getAccess)(message.author.id, "special")) {
+                await message.channel.send((0, discord_1.panelMessage)({ panel: { eyebrow: "Era ! / Special Access", title: "Special Access required", description: "This feature requires active Special Access. Claim it from the official access panel." } }));
+                return;
+            }
+            if (command.voteOnly && !(0, access_1.getAccess)(message.author.id, "special")) {
                 const voted = await (0, topgg_1.hasTopggVote)(client, message.author.id);
                 if (!voted) {
                     const voteButton = (0, discord_1.buildTopggVoteButton)(client.config.clientid);

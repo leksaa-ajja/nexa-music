@@ -15,9 +15,80 @@ const discord_js_1 = require("discord.js");
 const commands_1 = require("../../../utils/commands.js");
 const discord_1 = require("../../../utils/discord.js");
 const topgg_1 = require("../../../utils/topgg.js");
+const access_1 = require("../../../utils/access.js");
 function registerInteractionCreate(client) {
     client.on("interactionCreate", async (interaction) => {
         if (!interaction.inGuild()) {
+            return;
+        }
+        if (interaction.isButton() && interaction.customId.startsWith("era_claim:")) {
+            const benefit = interaction.customId.split(":")[1];
+            if (benefit !== "no_prefix" && benefit !== "special")
+                return;
+            const accessType = benefit;
+            try {
+                const supportGuild = await client.guilds.fetch("1575257969854119936");
+                await supportGuild.members.fetch(interaction.user.id);
+            }
+            catch {
+                await interaction.reply((0, discord_1.panelReply)({
+                    ephemeral: true,
+                    panel: {
+                        eyebrow: "Era ! / Access",
+                        title: "Support server membership required",
+                        description: "Join the official Era ! support server before claiming access: https://discord.com/channels/1575257969854119936",
+                    },
+                }));
+                return;
+            }
+            const existing = (0, access_1.getAccess)(interaction.user.id, accessType);
+            if (existing) {
+                await interaction.reply((0, discord_1.panelReply)({
+                    ephemeral: true,
+                    panel: {
+                        eyebrow: "Era ! / Access",
+                        title: "Access already active",
+                        description: "Your " + (accessType === "no_prefix" ? "No-Prefix Access" : "Special Access") + " is already active until **" + (0, access_1.formatExpiry)(existing.expires_at) + "**.",
+                    },
+                }));
+                return;
+            }
+            const result = (0, access_1.claimAccess)(interaction.user.id, accessType);
+            const benefitName = accessType === "no_prefix" ? "No-Prefix Access" : "Special Access";
+            const expiry = (0, access_1.formatExpiry)(result.record.expires_at);
+            try {
+                await interaction.user.send((0, discord_1.panelMessage)({
+                    panel: {
+                        eyebrow: "Era ! / Access Confirmation",
+                        title: benefitName + " unlocked",
+                        lines: [
+                            "Your " + benefitName + " is now active until **" + expiry + "**.",
+                            accessType === "no_prefix"
+                                ? "You can now run supported Era ! prefix commands without typing the server prefix in any server where the bot is available."
+                                : "Your temporary Special Access entitlement is active for eligible premium features.",
+                            "When it expires, return to the official claim channel and press the claim button again.",
+                        ],
+                    },
+                }));
+                await interaction.reply((0, discord_1.panelReply)({
+                    ephemeral: true,
+                    panel: {
+                        eyebrow: "Era ! / Access",
+                        title: "Access unlocked",
+                        description: benefitName + " is active until **" + expiry + "**. Era ! has sent the confirmation to your DMs.",
+                    },
+                }));
+            }
+            catch {
+                await interaction.reply((0, discord_1.panelReply)({
+                    ephemeral: true,
+                    panel: {
+                        eyebrow: "Era ! / Access",
+                        title: "Access activated — DM unavailable",
+                        description: benefitName + " is active until **" + expiry + "**, but Era ! could not DM you. Enable DMs from server members and check Message Requests.",
+                    },
+                }));
+            }
             return;
         }
         if (interaction.isButton() && interaction.customId.startsWith("player_")) {
@@ -142,7 +213,11 @@ function registerInteractionCreate(client) {
                 await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Restricted", title: "Developer only", description: `/${interaction.commandName} is reserved for bot developers.` } }));
                 return;
             }
-            if (command.voteOnly) {
+            if (command.premiumOnly && !(0, access_1.getAccess)(interaction.user.id, "special")) {
+                await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Era ! / Special Access", title: "Special Access required", description: "This feature requires active Special Access. Claim it from the official access panel." } }));
+                return;
+            }
+            if (command.voteOnly && !(0, access_1.getAccess)(interaction.user.id, "special")) {
                 const voted = await (0, topgg_1.hasTopggVote)(client, interaction.user.id);
                 if (!voted) {
                     const voteButton = (0, discord_1.buildTopggVoteButton)(client.config.clientid);

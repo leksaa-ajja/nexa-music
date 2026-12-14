@@ -76,11 +76,13 @@ async function ensurePlayerConnection(client, guildId, voiceChannelId, textChann
     }
     return player;
 }
-function ensureMessageContent(message, prefix) {
-    if (message.author.bot || !message.guild || !message.content.startsWith(prefix)) {
+function ensureMessageContent(message, prefix, noPrefixEnabled = false) {
+    if (message.author.bot || !message.guild)
         return null;
-    }
-    const args = message.content.slice(prefix.length).trim().split(/ +/g).filter(Boolean);
+    const hasPrefix = message.content.startsWith(prefix);
+    if (!hasPrefix && !noPrefixEnabled)
+        return null;
+    const args = (hasPrefix ? message.content.slice(prefix.length) : message.content).trim().split(/ +/g).filter(Boolean);
     return args.length > 0 ? args : null;
 }
 //# sourceMappingURL=commands.js.map
