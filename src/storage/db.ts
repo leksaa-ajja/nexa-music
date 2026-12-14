@@ -203,6 +203,14 @@ sqlite.exec(`
   CREATE INDEX IF NOT EXISTS era_staff_duty_lookup
     ON era_staff_duty (guild_id, user_id, ended_at);
 
+  CREATE TABLE IF NOT EXISTS era_security_config (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    threshold INTEGER NOT NULL DEFAULT 3,
+    log_channel_id TEXT,
+    updated_at INTEGER NOT NULL
+  );
+
 
 `);
 
