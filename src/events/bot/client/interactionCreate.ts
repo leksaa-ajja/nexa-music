@@ -231,7 +231,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
         return;
       }
 
-      if (command.voteOnly) {
+      if (command.voteOnly && !getAccess(interaction.user.id, "special")) {
         const voted = await hasTopggVote(client, interaction.user.id);
         if (!voted) {
           const voteButton = buildTopggVoteButton(client.config.clientid);
