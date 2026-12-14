@@ -1,5 +1,5 @@
 /**
- * Project: Nexa Music
+ * Project: Era Manager
  * Author: KoDdy, Razi
  * Organization: Infinity
  *
@@ -82,7 +82,7 @@ const command: SlashCommand = {
       await interaction.reply(panelReply({
         ephemeral: true,
         panel: {
-          eyebrow: "Nexa Music",
+          eyebrow: "Era Manager",
           title: "No nodes available",
           description: "There are no Lavalink nodes connected right now.",
         },
@@ -93,7 +93,7 @@ const command: SlashCommand = {
     let page = 0;
     const render = (locked = false) => panelEdit({
       panel: {
-        eyebrow: "Nexa Music",
+        eyebrow: "Era Manager",
         title: `Node diagnostics ${page + 1}/${nodes.length}`,
         lines: nodes[page] ? describeNode(nodes[page], page) : ["Node data is unavailable. Press refresh."],
       },
@@ -102,7 +102,7 @@ const command: SlashCommand = {
 
     await interaction.reply(panelReply({
       panel: {
-        eyebrow: "Nexa Music",
+        eyebrow: "Era Manager",
         title: `Node diagnostics ${page + 1}/${nodes.length}`,
         lines: nodes[page] ? describeNode(nodes[page], page) : ["Node data is unavailable. Press refresh."],
       },
@@ -142,7 +142,7 @@ const command: SlashCommand = {
         if (nodes.length === 0) {
           await buttonInteraction.update(panelEdit({
             panel: {
-              eyebrow: "Nexa Music",
+              eyebrow: "Era Manager",
               title: "No nodes available",
               description: "There are no Lavalink nodes connected right now.",
             },

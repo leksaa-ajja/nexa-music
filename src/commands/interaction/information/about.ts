@@ -1,5 +1,5 @@
 /**
- * Project: Nexa Music
+ * Project: Era Manager
  * Author: KoDdy, Razi
  * Organization: Infinity
  *
@@ -28,10 +28,10 @@ const command: SlashCommand = {
 
     await interaction.reply(panelReply({
       panel: {
-        eyebrow: "Nexa Music",
-        title: "About Nexa Music",
+        eyebrow: "Era Manager",
+        title: "About Era Manager",
         lines: [
-          "Nexa Music v3 is a Discord playback bot powered by Lavalink v4 and Riffy.",
+          "Era Manager v3 is a Discord playback bot powered by Lavalink v4 and Riffy.",
           `Servers connected: ${guilds}`,
           `Users reached: ${users}`,
           `Active players: ${players}`,
