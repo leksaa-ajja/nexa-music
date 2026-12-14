@@ -45,7 +45,7 @@ const command: SlashCommand = {
     } else if (action === "disable") {
       db.run("UPDATE era_security_config SET enabled = 0, updated_at = ? WHERE guild_id = ?", [Date.now(), guild.id]);
     } else if (action === "set-log") {
-      if (!channel || !channel.isTextBased() || !("send" in channel)) {
+      if (!channel) {
         await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Text channel required", description: "Select a server text channel for security alerts." } }));
         return;
       }
