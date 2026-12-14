@@ -96,14 +96,12 @@ export function truncate(value: string, maxLength: number): string {
 export function buildPanel(options: PanelOptions): ContainerBuilder {
   const container = new ContainerBuilder();
   const bodyLines = options.lines?.filter(Boolean) ?? [];
-  // Keep one consistent public brand on every shared Components V2 panel.
-  // Legacy eyebrow labels such as "Nexa Music" or "Era !" are intentionally
-  // not repeated; the command title carries the feature name.
+  // Keep the Era ! brand consistent across every shared Components V2 panel.
   const cleanTitle = options.title
     .replace(/\b(?:Era\s*!|Era Manager|Nexa Music)\b/gi, "")
     .replace(/\s{2,}/g, " ")
     .trim();
-  const header = `### ERA MANAGER\n## ${cleanTitle || "Overview"}`;
+  const header = `### ERA !\n## ${cleanTitle || "Overview"}`;
 
   container.addTextDisplayComponents(new TextDisplayBuilder().setContent(header));
 
