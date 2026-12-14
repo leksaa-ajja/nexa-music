@@ -33,7 +33,7 @@ const command: SlashCommand = {
       return;
     }
     const value = interaction.options.getString("value")?.trim();
-    if (!value || value.length > 5 || /\\s/.test(value)) {
+    if (!value || value.length > 5 || /\s/.test(value)) {
       await interaction.reply(panelReply({ ephemeral: true, panel: { eyebrow: "Prefix settings", title: "Invalid prefix", description: "Choose a prefix from 1 to 5 characters with no spaces. Example: ! or ." } }));
       return;
     }
