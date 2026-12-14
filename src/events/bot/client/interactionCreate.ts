@@ -11,7 +11,7 @@
 
 import { PermissionsBitField, type GuildTextBasedChannel, type GuildMember } from "discord.js";
 import { getActivePlayer, hasCurrentTrack } from "@/utils/commands";
-import { buildTopggVoteButton, panelReply } from "@/utils/discord";
+import { buildTopggVoteButton, panelMessage, panelReply } from "@/utils/discord";
 import { hasTopggVote } from "@/utils/topgg";
 import type { NexaClient } from "@/types";
 import { claimAccess, formatExpiry, getAccess, type AccessType } from "@/utils/access";
