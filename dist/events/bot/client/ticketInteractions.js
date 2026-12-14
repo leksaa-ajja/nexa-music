@@ -112,15 +112,7 @@ function registerTicketInteractions(client) {
                 await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Wrong server", description: "Tickets can only be opened in the official ERA MANAGER support server." } }));
                 return;
             }
-            const existing = db_1.db.get("SELECT * FROM tickets WHERE guild_id = ? AND creator_id = ? AND status = 'open'", [interaction.guildId, interaction.user.id]);
-            if (existing) {
-                const openChannel = await interaction.guild.channels.fetch(existing.channel_id).catch(() => null);
-                if (openChannel) {
-                    await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "You already have an open ticket", description: "Continue your conversation here: <#" + existing.channel_id + ">." } }));
-                    return;
-                }
-                db_1.db.run("UPDATE tickets SET status = 'deleted' WHERE channel_id = ?", [existing.channel_id]);
-            }
+            // Members may open multiple tickets; each request creates a separate channel.
             await interaction.deferReply({ ephemeral: true });
             // Explicitly type each overwrite. This avoids Discord.js inferring an
             // unintended overwrite type and guarantees access for creator, owner and bot.
@@ -176,19 +168,24 @@ function registerTicketInteractions(client) {
                     topic: "ERA MANAGER support ticket · Creator " + interaction.user.id,
                     permissionOverwrites: overwrites,
                 });
-                try {
-                    db_1.db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
+                db_1.db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
+                // Re-apply member overwrites and verify effective access after Discord creates the channel.
+                await ticketChannel.permissionOverwrites.edit(interaction.user.id, {
+                    ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true,
+                });
+                await ticketChannel.permissionOverwrites.edit(interaction.guild.ownerId, {
+                    ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true,
+                    ManageMessages: true, ManageChannels: true,
+                });
+                const creatorMember = await interaction.guild.members.fetch(interaction.user.id);
+                const ownerMember = await interaction.guild.members.fetch(interaction.guild.ownerId);
+                const creatorPermissions = ticketChannel.permissionsFor(creatorMember);
+                const ownerPermissions = ticketChannel.permissionsFor(ownerMember);
+                if (!creatorPermissions?.has(discord_js_1.PermissionFlagsBits.ViewChannel) || !creatorPermissions.has(discord_js_1.PermissionFlagsBits.SendMessages)) {
+                    throw new Error("Ticket creator is missing effective ViewChannel/SendMessages permissions");
                 }
-                catch (error) {
-                    // A second click/process may have won the unique active-ticket insert.
-                    // Remove the losing channel so it cannot leave an orphan or duplicate welcome.
-                    await ticketChannel.delete("Duplicate ticket creation prevented").catch(() => null);
-                    const active = db_1.db.get("SELECT * FROM tickets WHERE guild_id = ? AND creator_id = ? AND status = 'open'", [interaction.guildId, interaction.user.id]);
-                    if (active) {
-                        await interaction.editReply((0, discord_1.panelEdit)({ panel: { title: "You already have an open ticket", description: "Continue your conversation here: <#" + active.channel_id + ">." } }));
-                        return;
-                    }
-                    throw error;
+                if (!ownerPermissions?.has(discord_js_1.PermissionFlagsBits.ViewChannel)) {
+                    throw new Error("Server owner is missing effective ViewChannel permission");
                 }
                 // Only the request that successfully inserted the active ticket sends
                 // the single welcome/control message.
