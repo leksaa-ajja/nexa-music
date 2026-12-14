@@ -447,6 +447,11 @@ export default function registerInteractionCreate(client: NexaClient): void {
         }
       }
 
+      if (command.inVoice && !memberChannelId) {
+        await interaction.reply(panelReply({ ephemeral: true, panel: { eyebrow: "Voice required", title: "Join a voice channel", description: "You must be in a voice channel before using this command." } }));
+        return;
+      }
+
       if (command.category === "music") {
         const me = guild.members.me;
         const voicePermissions = member.voice.channel && me ? member.voice.channel.permissionsFor(me) : null;
@@ -475,10 +480,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
         }
       }
 
-      if (command.inVoice && !memberChannelId) {
-        await interaction.reply(panelReply({ ephemeral: true, panel: { eyebrow: "Voice required", title: "Join a voice channel", description: "You must be in a voice channel before using this command." } }));
-        return;
-      }
+
 
       if (command.sameVoice && botChannelId && memberChannelId !== botChannelId) {
         await interaction.reply(panelReply({ ephemeral: true, panel: { eyebrow: "Voice required", title: "Wrong voice channel", description: "You must join the same voice channel as the bot." } }));
