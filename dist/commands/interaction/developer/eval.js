@@ -29,7 +29,7 @@ const command = {
         const code = interaction.options.getString("code", true);
         try {
             const result = await Promise.resolve(eval(code));
-            await interaction.reply((0, discord_1.panelReply)({ panel: { eyebrow: "Developer", title: "Evaluation complete", lines: [(0, discord_1.truncate)((0, node_util_1.inspect)(result, { depth: 2 }), 1800)] } }));
+            await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Era ! / Developer", title: "Evaluation complete", lines: [(0, discord_1.truncate)((0, node_util_1.inspect)(result, { depth: 2 }), 1800)] } }));
         }
         catch (error) {
             await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Developer", title: "Evaluation failed", description: error instanceof Error ? error.message : String(error) } }));

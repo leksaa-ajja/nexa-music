@@ -74,8 +74,8 @@ function registerReady(client) {
     client.on(discord_js_1.Events.ClientReady, async (readyClient) => {
         client.riffy.init(readyClient.user.id);
         readyClient.user.setPresence({
-            activities: [{ name: "Era ! | /help", type: discord_js_1.ActivityType.Listening }],
-            status: "online",
+            activities: [{ name: "Era Development | Era Manager", type: discord_js_1.ActivityType.Watching }],
+            status: "idle",
         });
         await (0, topgg_1.postTopggStats)(client);
         if (!client.shard || client.shard.ids.includes(0)) {

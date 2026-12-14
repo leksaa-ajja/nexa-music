@@ -62,7 +62,7 @@ client.riffy = new riffy_1.Riffy(client, client.config.nodes, {
     restVersion: "v4",
 });
 (0, logger_1.printBanner)();
-(0, logger_1.log)("info", "version", "Era Manager v3.0.0 starting up");
+(0, logger_1.log)("info", "version", "Era ! v3.0.0 starting up");
 process.on("unhandledRejection", (reason, promise) => {
     (0, logger_1.log)("error", "process", "Unhandled promise rejection", { reason, promise });
 });

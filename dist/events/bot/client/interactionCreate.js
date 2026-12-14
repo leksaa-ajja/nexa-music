@@ -355,9 +355,19 @@ function registerInteractionCreate(client) {
             const memberChannelId = member.voice.channelId;
             const botChannelId = guild.members.me?.voice.channelId ?? null;
             const permissionChannel = interaction.channel;
-            if (command.developerOnly && !client.config.developers.includes(interaction.user.id)) {
-                await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Restricted", title: "Developer only", description: `/${interaction.commandName} is reserved for bot developers.` } }));
-                return;
+            if (command.developerOnly) {
+                const developmentGuildId = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
+                if (!client.config.developers.includes(interaction.user.id) || interaction.guildId !== developmentGuildId) {
+                    await interaction.reply((0, discord_1.panelReply)({
+                        ephemeral: true,
+                        panel: {
+                            eyebrow: "Restricted",
+                            title: "Development server only",
+                            description: `/${interaction.commandName} is reserved for configured Era ! developers inside the development server.`,
+                        },
+                    }));
+                    return;
+                }
             }
             if (command.premiumOnly && !(0, access_1.getAccess)(interaction.user.id, "special")) {
                 await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Era ! / Special Access", title: "Special Access required", description: "This feature requires active Special Access. Claim it from the official access panel." } }));
