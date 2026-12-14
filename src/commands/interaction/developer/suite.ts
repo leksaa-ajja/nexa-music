@@ -56,6 +56,7 @@ const command: SlashCommand = {
           "",
           "• Staff Management — team operations and accountability",
           "• Anti-Nuke & Security — server protection and incident response",
+          "• Emergency Lockdown — preview, developer-confirmed text lockdown, saved permission snapshots and restore via /lockdown.",
           "• Server Management — server overview, invite intelligence, vanity status and role-permission audits",
           "• Developer Operations — bot status and community-wide notices",
           "• Community Management — reports, suggestions, triage queue and partnerships",
