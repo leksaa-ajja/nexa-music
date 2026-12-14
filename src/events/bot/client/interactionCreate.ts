@@ -14,10 +14,82 @@ import { getActivePlayer, hasCurrentTrack } from "@/utils/commands";
 import { buildTopggVoteButton, panelReply } from "@/utils/discord";
 import { hasTopggVote } from "@/utils/topgg";
 import type { NexaClient } from "@/types";
+import { claimAccess, formatExpiry, getAccess, type AccessType } from "@/utils/access";
 
 export default function registerInteractionCreate(client: NexaClient): void {
   client.on("interactionCreate", async (interaction) => {
     if (!interaction.inGuild()) {
+      return;
+    }
+
+    if (interaction.isButton() && interaction.customId.startsWith("era_claim:")) {
+      const benefit = interaction.customId.split(":")[1];
+      if (benefit !== "no_prefix" && benefit !== "special") return;
+      const accessType = benefit as AccessType;
+
+      try {
+        const supportGuild = await client.guilds.fetch("1575257969854119936");
+        await supportGuild.members.fetch(interaction.user.id);
+      } catch {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            eyebrow: "Era ! / Access",
+            title: "Support server membership required",
+            description: "Join the official Era ! support server before claiming access: https://discord.com/channels/1575257969854119936",
+          },
+        }));
+        return;
+      }
+
+      const existing = getAccess(interaction.user.id, accessType);
+      if (existing) {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            eyebrow: "Era ! / Access",
+            title: "Access already active",
+            description: "Your " + (accessType === "no_prefix" ? "No-Prefix Access" : "Special Access") + " is already active until **" + formatExpiry(existing.expires_at) + "**.",
+          },
+        }));
+        return;
+      }
+
+      const result = claimAccess(interaction.user.id, accessType);
+      const benefitName = accessType === "no_prefix" ? "No-Prefix Access" : "Special Access";
+      const expiry = formatExpiry(result.record.expires_at);
+      try {
+        await interaction.user.send(panelMessage({
+          panel: {
+            eyebrow: "Era ! / Access Confirmation",
+            title: benefitName + " unlocked",
+            lines: [
+              "Your " + benefitName + " is now active until **" + expiry + "**.",
+              accessType === "no_prefix"
+                ? "You can now run supported Era ! prefix commands without typing the server prefix in any server where the bot is available."
+                : "Your temporary Special Access entitlement is active for eligible premium features.",
+              "When it expires, return to the official claim channel and press the claim button again.",
+            ],
+          },
+        }));
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            eyebrow: "Era ! / Access",
+            title: "Access unlocked",
+            description: benefitName + " is active until **" + expiry + "**. Era ! has sent the confirmation to your DMs.",
+          },
+        }));
+      } catch {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            eyebrow: "Era ! / Access",
+            title: "Access activated — DM unavailable",
+            description: benefitName + " is active until **" + expiry + "**, but Era ! could not DM you. Enable DMs from server members and check Message Requests.",
+          },
+        }));
+      }
       return;
     }
 
