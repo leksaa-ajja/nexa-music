@@ -1,0 +1,76 @@
+/**
+ * Era ! anti-nuke configuration for the development server.
+ * This first-stage module monitors and alerts; it does not auto-punish users.
+ */
+import { ApplicationCommandOptionType, ChannelType, type GuildMember } from "discord.js";
+import { db } from "@/storage/db";
+import { panelReply } from "@/utils/discord";
+import type { SlashCommand } from "@/types";
+
+const DEVELOPMENT_GUILD_ID = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
+const STAFF_ROLE_ID = process.env.DEVELOPER_STAFF_ROLE_ID ?? process.env.MODERATOR_ROLE_ID ?? "";
+
+const command: SlashCommand = {
+  name: "antinuke",
+  description: "Configure anti-nuke monitoring for the Era ! development server.",
+  category: "developer",
+  guildOnly: true,
+  options: [
+    { name: "action", description: "Anti-nuke setting", type: ApplicationCommandOptionType.String, required: true, choices: [
+      { name: "View status", value: "status" },
+      { name: "Enable monitoring", value: "enable" },
+      { name: "Disable monitoring", value: "disable" },
+      { name: "Set alert channel", value: "set-log" },
+      { name: "Set action threshold", value: "set-threshold" },
+    ]},
+    { name: "channel", description: "Channel for security alerts", type: ApplicationCommandOptionType.Channel, required: false, channel_types: [ChannelType.GuildText, ChannelType.GuildAnnouncement] },
+    { name: "threshold", description: "Alert after this many risky actions (2–10)", type: ApplicationCommandOptionType.Integer, required: false, min_value: 2, max_value: 10 },
+  ],
+  async run(client, interaction) {
+    const guild = interaction.guild;
+    const member = interaction.member as GuildMember;
+    const operator = client.config.developers.includes(interaction.user.id) ||
+      Boolean(STAFF_ROLE_ID && member.roles.cache.has(STAFF_ROLE_ID));
+    if (!guild || interaction.guildId !== DEVELOPMENT_GUILD_ID || !operator) {
+      await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Access denied", description: "Anti-nuke settings are restricted to authorized operators in the configured development server." } }));
+      return;
+    }
+
+    db.run("INSERT OR IGNORE INTO era_security_config (guild_id, enabled, threshold, log_channel_id, updated_at) VALUES (?, 0, 3, NULL, ?)", [guild.id, Date.now()]);
+    const action = interaction.options.getString("action", true);
+    const channel = interaction.options.getChannel("channel");
+    const threshold = interaction.options.getInteger("threshold");
+    if (action === "enable") {
+      db.run("UPDATE era_security_config SET enabled = 1, updated_at = ? WHERE guild_id = ?", [Date.now(), guild.id]);
+    } else if (action === "disable") {
+      db.run("UPDATE era_security_config SET enabled = 0, updated_at = ? WHERE guild_id = ?", [Date.now(), guild.id]);
+    } else if (action === "set-log") {
+      if (!channel || !channel.isTextBased() || !("send" in channel)) {
+        await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Text channel required", description: "Select a server text channel for security alerts." } }));
+        return;
+      }
+      db.run("UPDATE era_security_config SET log_channel_id = ?, updated_at = ? WHERE guild_id = ?", [channel.id, Date.now(), guild.id]);
+    } else if (action === "set-threshold") {
+      if (threshold === null) {
+        await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Threshold required", description: "Choose a threshold between 2 and 10 risky actions." } }));
+        return;
+      }
+      db.run("UPDATE era_security_config SET threshold = ?, updated_at = ? WHERE guild_id = ?", [threshold, Date.now(), guild.id]);
+    }
+    const config = db.get<{ enabled: number; threshold: number; log_channel_id: string | null }>(
+      "SELECT enabled, threshold, log_channel_id FROM era_security_config WHERE guild_id = ?", [guild.id],
+    )!;
+    await interaction.reply(panelReply({ ephemeral: true, panel: {
+      eyebrow: "ERA ! / SECURITY",
+      title: action === "status" ? "Anti-Nuke Status" : "Security settings updated",
+      lines: [
+        "Monitoring: " + (config.enabled ? "**Enabled**" : "**Disabled**"),
+        "Alert threshold: **" + config.threshold + " actions / 15 seconds**",
+        "Alert channel: " + (config.log_channel_id ? "<#" + config.log_channel_id + ">" : "**Not configured**"),
+        "",
+        "This module currently detects and reports suspicious audit-log bursts. It does not automatically punish members.",
+      ],
+    }}));
+  },
+};
+export default command;
