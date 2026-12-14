@@ -36,11 +36,20 @@ export function claimAccess(userId: string, type: AccessType): { status: "active
     expires_at: now + ACCESS_DURATION_MS,
     granted_at: now,
   };
+  // Never overwrite an existing claim: a user must wait until its
+  // current benefit expires before claiming that same benefit again.
   db.run(
-    "INSERT INTO user_access (user_id, access_type, expires_at, granted_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, access_type) DO UPDATE SET expires_at = excluded.expires_at, granted_at = excluded.granted_at",
+    "INSERT OR IGNORE INTO user_access (user_id, access_type, expires_at, granted_at) VALUES (?, ?, ?, ?)",
     [userId, type, record.expires_at, record.granted_at],
   );
-  return { status: "claimed", record };
+
+  const saved = db.get<AccessRecord>(
+    "SELECT user_id, access_type, expires_at, granted_at FROM user_access WHERE user_id = ? AND access_type = ?",
+    [userId, type],
+  );
+  if (!saved) throw new Error("Could not save access claim");
+  if (saved.granted_at !== now) return { status: "active", record: saved };
+  return { status: "claimed", record: saved };
 }
 
 export function formatExpiry(timestamp: number): string {
