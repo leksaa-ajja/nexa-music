@@ -53,28 +53,37 @@ async function publishClaimPanel(client: NexaClient): Promise<void> {
     "SELECT channel_id, message_id FROM access_panel WHERE panel_key = ?",
     ["main"],
   );
-  const existing = saved?.channel_id === CLAIM_CHANNEL_ID
-    ? await textChannel.messages.fetch(saved.message_id).catch(() => null)
-    : null;
+
+  // Recover the panel from Discord history if the database was reset or the
+  // saved message was deleted. Keep one canonical panel and remove old copies.
+  const recent = await textChannel.messages.fetch({ limit: 100 });
+  const matching = [...recent.values()]
+    .filter((message) => message.author.id === client.user?.id
+      && message.components.some((row) => row.components.some((component: any) =>
+        component.customId === "era_claim:no_prefix" || component.customId === "era_claim:special")))
+    .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
+  const existing = matching.find((message) => message.id === saved?.message_id) ?? matching[0] ?? null;
+
+  await Promise.all(matching.filter((message) => message.id !== existing?.id)
+    .map((message) => message.delete().catch(() => null)));
 
   if (existing) {
     await existing.edit(panelEdit({ panel: panelOptions, components: claimComponents() }));
-    log("success", "access", "Updated the existing Era ! claim panel");
+    log("success", "access", "Updated the single existing claim panel");
   } else {
     const sent = await textChannel.send(panel);
-    log("success", "access", "Published the Era ! claim panel");
+    log("success", "access", "Published the claim panel");
     db.run(
       "INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id",
       ["main", CLAIM_CHANNEL_ID, sent.id],
     );
+    return;
   }
 
-  if (existing) {
-    db.run(
-      "INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id",
-      ["main", CLAIM_CHANNEL_ID, existing.id],
-    );
-  }
+  db.run(
+    "INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id",
+    ["main", CLAIM_CHANNEL_ID, existing.id],
+  );
 }
 
 export default function registerReady(client: NexaClient): void {
