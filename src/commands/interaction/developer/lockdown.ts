@@ -81,6 +81,10 @@ const command: SlashCommand = {
       return;
     }
 
+    // Channel fetches and permission updates can exceed Discord's 3-second initial response window.
+    // Acknowledge privately first, then edit this response when the operation finishes.
+    await interaction.deferReply({ ephemeral: true });
+
     const action = interaction.options.getString("action", true);
     const confirmation = interaction.options.getString("confirmation")?.trim().toUpperCase() ?? "";
     const active = db.get<{ session_id: string; status: string; created_at: number; created_by: string }>(
@@ -90,7 +94,7 @@ const command: SlashCommand = {
 
     if (action === "status") {
       if (!active) {
-        await interaction.reply(panelReply({ ephemeral: true, panel: {
+        await interaction.editReply(panelReply({ panel: {
           eyebrow: "ERA ! / SECURITY",
           title: "Lockdown Status",
           description: "No active or partially recovered lockdown is recorded.",
@@ -101,7 +105,7 @@ const command: SlashCommand = {
         "SELECT COUNT(*) AS total, COALESCE(SUM(restored), 0) AS restored FROM era_lockdown_overwrites WHERE session_id = ?",
         [active.session_id],
       );
-      await interaction.reply(panelReply({ ephemeral: true, panel: {
+      await interaction.editReply(panelReply({ panel: {
         eyebrow: "ERA ! / SECURITY",
         title: "Lockdown Status",
         lines: [
@@ -129,7 +133,7 @@ const command: SlashCommand = {
     const skipped = allTextChannels.length - manageable.length;
 
     if (action === "preview") {
-      await interaction.reply(panelReply({ ephemeral: true, panel: {
+      await interaction.editReply(panelReply({ panel: {
         eyebrow: "ERA ! / SECURITY PREVIEW",
         title: "Text Lockdown Preview",
         description: "No permissions have been changed.",
@@ -148,21 +152,21 @@ const command: SlashCommand = {
 
     if (action === "lockdown") {
       if (confirmation !== "LOCKDOWN") {
-        await interaction.reply(panelReply({ ephemeral: true, panel: {
+        await interaction.editReply(panelReply({ panel: {
           title: "Confirmation required",
           description: "Review the preview, then repeat the command with confirmation set to **LOCKDOWN**.",
         }}));
         return;
       }
       if (active) {
-        await interaction.reply(panelReply({ ephemeral: true, panel: {
+        await interaction.editReply(panelReply({ panel: {
           title: "Existing session must be recovered first",
           description: "A lockdown session is already active or incomplete. Run `/lockdown action:restore confirmation:RESTORE` before creating another snapshot.",
         }}));
         return;
       }
       if (!manageable.length) {
-        await interaction.reply(panelReply({ ephemeral: true, panel: {
+        await interaction.editReply(panelReply({ panel: {
           title: "No manageable text channels",
           description: "Era ! needs the Manage Channels permission and access to at least one text or announcement channel.",
         }}));
@@ -224,7 +228,7 @@ const command: SlashCommand = {
         const finalState = rollbackFailures.length ? "partial" : "rolled_back";
         db.run("UPDATE era_lockdown_sessions SET status = ?, updated_at = ? WHERE session_id = ?", [finalState, Date.now(), sessionId]);
         logOperation(guild.id, interaction.user.id, "lockdown-failed", "Session " + sessionId + "; failed at #" + failures[0] + "; rollback failures: " + (rollbackFailures.join(", ") || "none"));
-        await interaction.reply(panelReply({ ephemeral: true, panel: {
+        await interaction.editReply(panelReply({ panel: {
           title: rollbackFailures.length ? "Lockdown partially applied — recovery needed" : "Lockdown cancelled and rolled back",
           description: rollbackFailures.length
             ? "Discord rejected a channel update and automatic rollback was incomplete. Run the restore action to retry recovery."
@@ -235,7 +239,7 @@ const command: SlashCommand = {
       }
 
       logOperation(guild.id, interaction.user.id, "lockdown-applied", "Session " + sessionId + "; " + changed.length + " text channels; " + skipped + " skipped.");
-      await interaction.reply(panelReply({ ephemeral: true, panel: {
+      await interaction.editReply(panelReply({ panel: {
         eyebrow: "ERA ! / SECURITY",
         title: "Text Lockdown Applied",
         description: "The confirmed lockdown is active. Original @everyone Send Messages states are saved persistently for recovery after a restart.",
@@ -251,14 +255,14 @@ const command: SlashCommand = {
 
     if (action === "restore") {
       if (confirmation !== "RESTORE") {
-        await interaction.reply(panelReply({ ephemeral: true, panel: {
+        await interaction.editReply(panelReply({ panel: {
           title: "Recovery confirmation required",
           description: "Repeat the command with confirmation set to **RESTORE** to restore saved channel permission states.",
         }}));
         return;
       }
       if (!active) {
-        await interaction.reply(panelReply({ ephemeral: true, panel: {
+        await interaction.editReply(panelReply({ panel: {
           title: "No recovery snapshot found",
           description: "There is no active or incomplete lockdown snapshot to restore.",
         }}));
@@ -293,7 +297,7 @@ const command: SlashCommand = {
       db.run("UPDATE era_lockdown_sessions SET status = ?, updated_at = ? WHERE session_id = ?", [finalState, Date.now(), active.session_id]);
       logOperation(guild.id, interaction.user.id, finalState === "restored" ? "lockdown-restored" : "lockdown-restore-partial",
         "Session " + active.session_id + "; restored " + (rows.length - failed.length) + "; remaining " + remaining + ".");
-      await interaction.reply(panelReply({ ephemeral: true, panel: {
+      await interaction.editReply(panelReply({ panel: {
         eyebrow: "ERA ! / SECURITY RECOVERY",
         title: finalState === "restored" ? "Permissions Restored" : "Recovery Incomplete",
         description: finalState === "restored"
