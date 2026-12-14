@@ -96,6 +96,13 @@ export function ensureMessageContent(message: Message, prefix: string, noPrefixE
   const hasPrefix = message.content.startsWith(prefix);
   if (!hasPrefix && !noPrefixEnabled) return null;
 
-  const args = (hasPrefix ? message.content.slice(prefix.length) : message.content).trim().split(/ +/g).filter(Boolean);
+  const input = (hasPrefix ? message.content.slice(prefix.length) : message.content).trim();
+  if (!input) return null;
+  const args: string[] = [];
+  const tokenPattern = /"([^"]*)"|\'([^\']*)\'|(\\S+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = tokenPattern.exec(input)) !== null) {
+    args.push(match[1] ?? match[2] ?? match[3]);
+  }
   return args.length > 0 ? args : null;
 }
