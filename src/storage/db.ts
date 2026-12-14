@@ -89,7 +89,7 @@ function createAdapter(): SqliteAdapter {
       return sqlite.prepare(sql).all(...params) as T[];
     },
     run(sql: string, params: SqlParams = []) {
-      sqlite.prepare(sql).run(...params);
+      return sqlite.prepare(sql).run(...params).changes;
     },
   };
 }
