@@ -1,14 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 /**
- * ERA MANAGER feature suggestion command.
+ * Era ! feature suggestion command.
  */
 const discord_js_1 = require("discord.js");
 const discord_1 = require("../../../utils/discord.js");
 const SUGGESTION_CHANNEL_ID = "1575993080820142181";
 const command = {
     name: "suggestion",
-    description: "Send a feature suggestion to the Era Manager team.",
+    description: "Send a feature suggestion to the Era ! team.",
     category: "community",
     options: [
         { name: "idea", description: "What would you like to see added?", type: discord_js_1.ApplicationCommandOptionType.String, required: true, maxLength: 100 },
@@ -33,7 +33,7 @@ const command = {
                     ] } }),
             allowedMentions: { parse: [], users: [] },
         });
-        await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Suggestion submitted", description: "Thanks for sharing your idea. The ERA MANAGER team can now review it." } }));
+        await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Suggestion submitted", description: "Thanks for sharing your idea. The Era ! team can now review it." } }));
     },
 };
 exports.default = command;

@@ -74,8 +74,12 @@ function registerInteractionCreate(client) {
                     title: "Developer Operations",
                     description: "Operational controls for Era ! services.",
                     lines: [
-                        "**IN DEVELOPMENT** — maintenance state, announcement publishing and deployment records",
-                        "No operational controls are exposed here until their storage and permission checks are complete.",
+                        "**AVAILABLE: /devops status** — inspect maintenance state and recent operations",
+                        "**AVAILABLE: /devops maintenance-on/off** — persist a maintenance notice and reason",
+                        "**AVAILABLE: /devops announce** — publish a developer notice to a selected text channel",
+                        "",
+                        "Maintenance state is currently informational; it does not globally disable music or commands.",
+                        "Deployment history and runtime diagnostics are still in development.",
                     ],
                 },
                 community: {

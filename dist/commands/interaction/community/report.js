@@ -1,14 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 /**
- * ERA MANAGER bug report command.
+ * Era ! bug report command.
  */
 const discord_js_1 = require("discord.js");
 const discord_1 = require("../../../utils/discord.js");
 const REPORT_CHANNEL_ID = "1575993081407344761";
 const command = {
     name: "report",
-    description: "Submit a bug report to the Era Manager team.",
+    description: "Submit a bug report to the Era ! team.",
     category: "community",
     options: [
         { name: "title", description: "Short summary of the bug", type: discord_js_1.ApplicationCommandOptionType.String, required: true, maxLength: 100 },
@@ -33,7 +33,7 @@ const command = {
                     ] } }),
             allowedMentions: { parse: [], users: [] },
         });
-        await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Report submitted", description: "Thanks for helping improve ERA MANAGER. Your bug report has been delivered to the team." } }));
+        await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Report submitted", description: "Thanks for helping improve Era !. Your bug report has been delivered to the team." } }));
     },
 };
 exports.default = command;

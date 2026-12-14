@@ -177,6 +177,26 @@ sqlite.exec(`
   CREATE INDEX IF NOT EXISTS era_staff_duty_lookup
     ON era_staff_duty (guild_id, user_id, ended_at);
 
+  CREATE TABLE IF NOT EXISTS era_ops_state (
+    guild_id TEXT PRIMARY KEY,
+    maintenance_enabled INTEGER NOT NULL DEFAULT 0,
+    maintenance_reason TEXT,
+    updated_by TEXT,
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS era_ops_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    actor_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    details TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS era_ops_events_lookup
+    ON era_ops_events (guild_id, created_at DESC);
+
   CREATE TABLE IF NOT EXISTS era_security_config (
     guild_id TEXT PRIMARY KEY,
     enabled INTEGER NOT NULL DEFAULT 0,
