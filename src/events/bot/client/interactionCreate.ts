@@ -183,8 +183,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
         await supportGuild.members.fetch(interaction.user.id);
       } catch {
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Era ! / Access",
             title: "Support server membership required",
             description: "Join the official Era ! support server before claiming access: https://discord.com/channels/1575257969854119936",
@@ -196,8 +195,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
       const existing = getAccess(interaction.user.id, accessType);
       if (existing) {
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Era ! / Access",
             title: "Access already active",
             description: "Your " + (accessType === "no_prefix" ? "No-Prefix Access" : "Special Access") + " is already active until **" + formatExpiry(existing.expires_at) + "**.",
@@ -209,8 +207,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
       const result = claimAccess(interaction.user.id, accessType);
       if (result.status === "active") {
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Era Manager / Access",
             title: "Already claimed",
             description: "You cannot claim this benefit again until your current access expires: **" + formatExpiry(result.record.expires_at) + "**.",
@@ -239,8 +236,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
           },
         }));
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Era ! / Access",
             title: "Access unlocked",
             description: benefitName + " is active until **" + expiry + "**. Era ! has sent the confirmation to your DMs.",
@@ -248,8 +244,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
         }));
       } catch {
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Era ! / Access",
             title: "Access activated — DM unavailable",
             description: benefitName + " is active until **" + expiry + "**, but Era ! could not DM you. Enable DMs from server members and check Message Requests.",
@@ -267,8 +262,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
 
       if (!player) {
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Playback",
             title: "No active player",
             description: "There is no active player in this server.",
@@ -282,8 +276,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
 
       if (!memberChannelId || (botChannelId && memberChannelId !== botChannelId)) {
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Voice required",
             title: "Wrong voice channel",
             description: "You must be in the same voice channel as the bot to use player controls.",
@@ -295,8 +288,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
       if (interaction.customId === "player_toggle_pause") {
         if (!hasCurrentTrack(player)) {
           await interaction.editReply(panelEdit({
-            ephemeral: true,
-            panel: {
+panel: {
               eyebrow: "Playback",
               title: "Nothing is playing",
               description: "Start playback before using player controls.",
@@ -307,8 +299,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
 
         await player.pause(!player.paused);
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Playback",
             title: player.paused ? "Playback paused" : "Playback resumed",
             description: player.paused ? "The current track is paused." : "The current track resumed.",
@@ -320,8 +311,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
       if (interaction.customId === "player_skip") {
         if (!hasCurrentTrack(player)) {
           await interaction.editReply(panelEdit({
-            ephemeral: true,
-            panel: {
+panel: {
               eyebrow: "Playback",
               title: "Nothing is playing",
               description: "Start playback before using player controls.",
@@ -333,8 +323,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
         const skippedTitle = player.current?.info.title ?? "current track";
         await player.stop();
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Playback",
             title: "Track skipped",
             description: `Skipped ${skippedTitle}.`,
@@ -347,8 +336,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
         player.queue.clear();
         await player.destroy();
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Playback",
             title: "Playback stopped",
             description: "Stopped playback, cleared the queue, and disconnected from voice.",
@@ -363,8 +351,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
           : ["No tracks are waiting in the queue."];
 
         await interaction.editReply(panelEdit({
-          ephemeral: true,
-          panel: {
+panel: {
             eyebrow: "Queue",
             title: "Current Queue",
             lines: [`Now playing: ${player.current?.info.title ?? "Nothing"}`, `Queue size: ${player.queue.length}`, ...lines],
