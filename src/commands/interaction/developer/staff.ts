@@ -84,6 +84,30 @@ const command: SlashCommand = {
     const reason = interaction.options.getString("reason")?.trim() ?? "";
     const now = Date.now();
 
+    // Staff operators can view the roster and manage only their own duty
+    // sessions. Changes to membership, strikes, private notes and history
+    // remain developer-only.
+    if (!isDeveloper && ["add", "remove", "strike", "note", "history"].includes(action)) {
+      await interaction.reply(panelReply({
+        ephemeral: true,
+        panel: {
+          title: "Developer approval required",
+          description: "Only configured Era ! developers can change staff membership, issue strikes, write private notes or inspect confidential staff history.",
+        },
+      }));
+      return;
+    }
+    if (!isDeveloper && (action === "duty-start" || action === "duty-end") && targetId !== interaction.user.id) {
+      await interaction.reply(panelReply({
+        ephemeral: true,
+        panel: {
+          title: "Own duty session only",
+          description: "Staff operators can start or end only their own duty sessions.",
+        },
+      }));
+      return;
+    }
+
     if (action === "roster") {
       if (!STAFF_ROLE_ID) {
         await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Staff role not configured", description: "Set DEVELOPER_STAFF_ROLE_ID in the hosting environment." } }));
