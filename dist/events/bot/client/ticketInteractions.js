@@ -169,18 +169,20 @@ function registerTicketInteractions(client) {
                     permissionOverwrites: overwrites,
                 });
                 db_1.db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
-                // Re-apply member overwrites and verify effective access after Discord creates the channel.
-                await ticketChannel.permissionOverwrites.edit(interaction.user.id, {
-                    ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true,
-                });
-                await ticketChannel.permissionOverwrites.edit(interaction.guild.ownerId, {
-                    ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true,
-                    ManageMessages: true, ManageChannels: true,
-                });
+                // The creator, server owner, bot and staff permissions are already
+                // included in the channel-create request above. Re-applying overwrites
+                // immediately after creation caused Discord to return Unknown Channel
+                // on some newly-created channels. Allow the create operation to settle,
+                // then fetch the channel again before sending the welcome panel.
+                await new Promise((resolve) => setTimeout(resolve, 1200));
+                const readyChannel = await interaction.guild.channels.fetch(ticketChannel.id);
+                if (!readyChannel || readyChannel.type !== discord_js_1.ChannelType.GuildText) {
+                    throw new Error("Discord did not return the newly-created ticket channel on refresh");
+                }
                 const creatorMember = await interaction.guild.members.fetch(interaction.user.id);
                 const ownerMember = await interaction.guild.members.fetch(interaction.guild.ownerId);
-                const creatorPermissions = ticketChannel.permissionsFor(creatorMember);
-                const ownerPermissions = ticketChannel.permissionsFor(ownerMember);
+                const creatorPermissions = readyChannel.permissionsFor(creatorMember);
+                const ownerPermissions = readyChannel.permissionsFor(ownerMember);
                 if (!creatorPermissions?.has(discord_js_1.PermissionFlagsBits.ViewChannel) || !creatorPermissions.has(discord_js_1.PermissionFlagsBits.SendMessages)) {
                     throw new Error("Ticket creator is missing effective ViewChannel/SendMessages permissions");
                 }
@@ -189,7 +191,7 @@ function registerTicketInteractions(client) {
                 }
                 // Only the request that successfully inserted the active ticket sends
                 // the single welcome/control message.
-                await ticketChannel.send({
+                await readyChannel.send({
                     ...(0, discord_1.panelMessage)({ panel: { title: "Support Ticket", description: "Welcome <@" + interaction.user.id + ">. Describe your issue and include any useful context.", lines: ["A team member will respond as soon as possible.", "Use the controls below to close, reopen, manage members, or delete this ticket."] } }),
                     components: ticketControls(),
                     allowedMentions: { users: [interaction.user.id] },
