@@ -56,6 +56,17 @@ export default function registerInteractionCreate(client: NexaClient): void {
       }
 
       const result = claimAccess(interaction.user.id, accessType);
+      if (result.status === "active") {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            eyebrow: "Era Manager / Access",
+            title: "Already claimed",
+            description: "You cannot claim this benefit again until your current access expires: **" + formatExpiry(result.record.expires_at) + "**.",
+          },
+        }));
+        return;
+      }
       const benefitName = accessType === "no_prefix" ? "No-Prefix Access" : "Special Access";
       const expiry = formatExpiry(result.record.expires_at);
       try {
