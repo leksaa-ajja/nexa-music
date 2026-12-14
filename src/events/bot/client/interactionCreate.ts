@@ -127,7 +127,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
     }
 
     if (interaction.isButton() && interaction.customId.startsWith("era_triage:")) {
-      const match = interaction.customId.match(/^era_triage:(report|suggestion):(\\d+):(open|reviewing|resolved|declined)$/);
+      const match = interaction.customId.match(/^era_triage:(report|suggestion):(\d+):(open|reviewing|resolved|declined)$/);
       const developmentGuildId = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
       const staffRoleId = process.env.DEVELOPER_STAFF_ROLE_ID ?? process.env.MODERATOR_ROLE_ID ?? "";
       const member = interaction.member as GuildMember;
@@ -139,11 +139,11 @@ export default function registerInteractionCreate(client: NexaClient): void {
       }
       const [, recordType, rawId, nextStatus] = match;
       const id = Number(rawId);
-      const record = db.get<{ id: number; guild_id: string; record_type: string; title: string; details: string; submitter_id: string; status: string }>(
-        "SELECT id, guild_id, record_type, title, details, submitter_id, status FROM era_community_triage WHERE id = ? AND record_type = ?",
+      const record = db.get<{ id: number; guild_id: string; record_type: string; title: string; details: string; submitter_id: string; status: string; message_id: string | null }>(
+        "SELECT id, guild_id, record_type, title, details, submitter_id, status, message_id FROM era_community_triage WHERE id = ? AND record_type = ?",
         [id, recordType],
       );
-      if (!record || !interaction.channel || !interaction.message) {
+      if (!record || !interaction.channel || !interaction.message || record.message_id !== interaction.message.id) {
         await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Record unavailable", description: "This community record could not be found in the database." } }));
         return;
       }
