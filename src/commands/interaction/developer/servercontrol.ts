@@ -127,7 +127,22 @@ const command: SlashCommand = {
         .sort((a, b) => b.position - a.position)
         .slice(0, 20);
 
+      const botMember = guild.members.me;
+      const configuredStaffRole = STAFF_ROLE_ID ? roles.get(STAFF_ROLE_ID) : null;
+      const hierarchyLines = [
+        "Bot highest role: " + (botMember?.roles.highest ? "<@&" + botMember.roles.highest.id + "> (position " + botMember.roles.highest.position + ")" : "Unavailable"),
+        configuredStaffRole
+          ? "Configured staff role: <@&" + configuredStaffRole.id + "> (position " + configuredStaffRole.position + ")" +
+            (botMember && botMember.roles.highest.position > configuredStaffRole.position
+              ? " — bot can manage this role by hierarchy."
+              : " — **WARNING: bot role is not above the staff role.**")
+          : "Configured staff role: Not configured or not found.",
+      ];
+
       const lines = [
+        "**Role hierarchy**",
+        ...hierarchyLines,
+        "",
         "**@everyone baseline**",
         everyoneGrants.length
           ? "Review recommended: @everyone grants " + everyoneGrants.map((permission) => "`" + permission + "`").join(", ")
