@@ -90,7 +90,16 @@ async function loadSlashCommands(client) {
     const rest = new discord_js_1.REST({ version: "10" }).setToken(token);
     await resetCommandsIfRequested(rest, client.config.clientid);
     await cleanupOldCommands(rest, client.config.clientid, new Set(slashCommands.map((command) => command.name)));
-    await rest.put(discord_js_1.Routes.applicationCommands(client.config.clientid), { body: slashCommands });
+    // Send only fields supported by the installed discord.js command-data type.
+    // Keep internal metadata (including BigInt permission flags) out of the REST payload.
+    const apiCommands = slashCommands.map((command) => ({
+        name: command.name,
+        description: command.description,
+        options: command.options,
+        type: command.type,
+        nsfw: command.nsfw,
+    }));
+    await rest.put(discord_js_1.Routes.applicationCommands(client.config.clientid), { body: apiCommands });
     (0, logger_1.log)("success", "commands", "Registered application commands with Discord");
 }
 //# sourceMappingURL=slashcommand.js.map
