@@ -11,6 +11,7 @@ import {
   Events,
   ModalBuilder,
   PermissionFlagsBits,
+  OverwriteType,
   TextInputBuilder,
   TextInputStyle,
   type TextChannel,
@@ -139,45 +140,49 @@ export default function registerTicketInteractions(client: NexaClient): void {
         db.run("UPDATE tickets SET status = 'deleted' WHERE channel_id = ?", [existing.channel_id]);
       }
       await interaction.deferReply({ ephemeral: true });
-      // Build a deduplicated overwrite list so the creator also keeps access
-      // when they happen to be the guild owner.
+      // Explicitly type each overwrite. This avoids Discord.js inferring an
+      // unintended overwrite type and guarantees access for creator, owner and bot.
       const ticketAccess = [
         PermissionFlagsBits.ViewChannel,
         PermissionFlagsBits.SendMessages,
         PermissionFlagsBits.ReadMessageHistory,
         PermissionFlagsBits.AttachFiles,
+        PermissionFlagsBits.EmbedLinks,
       ];
       const overwriteMap = new Map<string, any>();
-      overwriteMap.set(interaction.guild.id, {
+      overwriteMap.set("role:" + interaction.guild.id, {
         id: interaction.guild.id,
+        type: OverwriteType.Role,
         deny: [PermissionFlagsBits.ViewChannel],
       });
-      overwriteMap.set(interaction.user.id, {
-        id: interaction.user.id,
-        allow: ticketAccess,
-      });
-      overwriteMap.set(interaction.guild.ownerId, {
-        id: interaction.guild.ownerId,
-        allow: [
-          ...ticketAccess,
-          PermissionFlagsBits.ManageMessages,
-          PermissionFlagsBits.ManageChannels,
-        ],
-      });
-      overwriteMap.set(client.user!.id, {
-        id: client.user!.id,
-        allow: [
-          ...ticketAccess,
-          PermissionFlagsBits.ManageChannels,
-        ],
-      });
+      const allowMember = (userId: string, allow: bigint[]) => {
+        const key = "member:" + userId;
+        const previous = overwriteMap.get(key);
+        overwriteMap.set(key, {
+          id: userId,
+          type: OverwriteType.Member,
+          allow: [...new Set<bigint>([...(previous?.allow ?? []), ...allow])],
+        });
+      };
+      allowMember(interaction.user.id, ticketAccess);
+      allowMember(interaction.guild.ownerId, [
+        ...ticketAccess,
+        PermissionFlagsBits.ManageMessages,
+        PermissionFlagsBits.ManageChannels,
+      ]);
+      allowMember(client.user!.id, [
+        ...ticketAccess,
+        PermissionFlagsBits.ManageChannels,
+      ]);
       if (STAFF_ROLE_ID) {
-        overwriteMap.set(STAFF_ROLE_ID, {
+        overwriteMap.set("role:" + STAFF_ROLE_ID, {
           id: STAFF_ROLE_ID,
+          type: OverwriteType.Role,
           allow: [
             PermissionFlagsBits.ViewChannel,
             PermissionFlagsBits.SendMessages,
             PermissionFlagsBits.ReadMessageHistory,
+            PermissionFlagsBits.AttachFiles,
           ],
         });
       }
@@ -189,7 +194,21 @@ export default function registerTicketInteractions(client: NexaClient): void {
           topic: "ERA MANAGER support ticket · Creator " + interaction.user.id,
           permissionOverwrites: overwrites,
         }) as TextChannel;
-        db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
+        try {
+          db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
+        } catch (error) {
+          // A second click/process may have won the unique active-ticket insert.
+          // Remove the losing channel so it cannot leave an orphan or duplicate welcome.
+          await ticketChannel.delete("Duplicate ticket creation prevented").catch(() => null);
+          const active = db.get<TicketRow>("SELECT * FROM tickets WHERE guild_id = ? AND creator_id = ? AND status = 'open'", [interaction.guildId, interaction.user.id]);
+          if (active) {
+            await interaction.editReply(panelEdit({ panel: { title: "You already have an open ticket", description: "Continue your conversation here: <#" + active.channel_id + ">." } }));
+            return;
+          }
+          throw error;
+        }
+        // Only the request that successfully inserted the active ticket sends
+        // the single welcome/control message.
         await ticketChannel.send({
           ...panelMessage({ panel: { title: "Support Ticket", description: "Welcome <@" + interaction.user.id + ">. Describe your issue and include any useful context.", lines: ["A team member will respond as soon as possible.", "Use the controls below to close, reopen, manage members, or delete this ticket."] } }),
           components: ticketControls(),
