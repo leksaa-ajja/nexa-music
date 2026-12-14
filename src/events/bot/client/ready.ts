@@ -62,8 +62,8 @@ async function publishClaimPanel(client: NexaClient): Promise<void> {
   const recent = await textChannel.messages.fetch({ limit: 100 });
   const matching = [...recent.values()]
     .filter((message) => message.author.id === client.user?.id
-      && message.components.some((row) => row.components.some((component: any) =>
-        component.customId === "era_claim:no_prefix" || component.customId === "era_claim:special")))
+      && message.components.some((row) => "components" in row && row.components.some((component) => "customId" in component &&
+        (component.customId === "era_claim:no_prefix" || component.customId === "era_claim:special"))))
     .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
   const existing = savedMessage ?? matching[0] ?? null;
 
