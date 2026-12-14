@@ -21,7 +21,8 @@ import { panelEdit, panelMessage, panelReply } from "@/utils/discord";
 import { log } from "@/utils/logger";
 
 const SUPPORT_CHANNEL_ID = "1575993079855579257";
-const ARCHIVE_CHANNEL_ID = process.env.TICKET_ARCHIVE_CHANNEL_ID || SUPPORT_CHANNEL_ID;
+const SUPPORT_GUILD_ID = process.env.DEVELOPMENT_GUILD_ID || "1575257969854119936";
+const ARCHIVE_CHANNEL_ID = process.env.TICKET_ARCHIVE_CHANNEL_ID || "";
 const STAFF_ROLE_ID = process.env.MODERATOR_ROLE_ID || "";
 
 type TicketRow = { channel_id: string; guild_id: string; creator_id: string; status: string; created_at: number; closed_at: number | null };
@@ -93,6 +94,7 @@ async function archiveAndDm(client: NexaClient, channel: TextChannel, ticket: Ti
 
 export default function registerTicketInteractions(client: NexaClient): void {
   client.on(Events.ClientReady, async () => {
+    if (client.shard && !client.shard.ids.includes(0)) return;
     const channel = await client.channels.fetch(SUPPORT_CHANNEL_ID).catch(() => null);
     if (!channel || channel.type !== ChannelType.GuildText) {
       log("warn", "tickets", "Ticket panel channel is unavailable");
@@ -123,6 +125,10 @@ export default function registerTicketInteractions(client: NexaClient): void {
   client.on(Events.InteractionCreate, async (interaction) => {
     if (interaction.isButton() && interaction.customId === "era_ticket:create") {
       if (!interaction.inGuild() || !interaction.guild) return;
+      if (interaction.guildId !== SUPPORT_GUILD_ID) {
+        await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Wrong server", description: "Tickets can only be opened in the official ERA MANAGER support server." } }));
+        return;
+      }
       const existing = db.get<TicketRow>("SELECT * FROM tickets WHERE guild_id = ? AND creator_id = ? AND status = 'open'", [interaction.guildId, interaction.user.id]);
       if (existing) {
         const openChannel = await interaction.guild.channels.fetch(existing.channel_id).catch(() => null);
@@ -161,7 +167,7 @@ export default function registerTicketInteractions(client: NexaClient): void {
     }
 
     if (interaction.isButton() && interaction.customId.startsWith("era_ticket:") && !interaction.customId.startsWith("era_ticket:delete_confirm:") && interaction.customId !== "era_ticket:delete_cancel") {
-      if (!interaction.inGuild() || !interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
+      if (!interaction.inGuild() || interaction.guildId !== SUPPORT_GUILD_ID || !interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
       const action = interaction.customId.split(":")[1];
       const ticket = db.get<TicketRow>("SELECT * FROM tickets WHERE channel_id = ?", [interaction.channelId]);
       if (!ticket) return;
@@ -211,7 +217,7 @@ export default function registerTicketInteractions(client: NexaClient): void {
     }
 
     if (interaction.isButton() && interaction.customId.startsWith("era_ticket:delete_confirm:")) {
-      if (!interaction.inGuild() || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
+      if (!interaction.inGuild() || interaction.guildId !== SUPPORT_GUILD_ID || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
       const channelId = interaction.customId.split(":")[2];
       if (interaction.channelId !== channelId) return;
       const ticket = db.get<TicketRow>("SELECT * FROM tickets WHERE channel_id = ?", [channelId]);
@@ -233,7 +239,7 @@ export default function registerTicketInteractions(client: NexaClient): void {
       const [, action, channelId] = interaction.customId.split(":");
       if (action !== "add" && action !== "remove") return;
       const ticket = db.get<TicketRow>("SELECT * FROM tickets WHERE channel_id = ?", [channelId]);
-      if (!ticket || !interaction.guild) return;
+      if (!ticket || !interaction.guild || interaction.guildId !== SUPPORT_GUILD_ID) return;
       if (interaction.user.id !== ticket.creator_id && !isStaff(interaction)) {
         await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Not authorised", description: "Only the ticket creator or support staff can manage ticket members." } }));
         return;
