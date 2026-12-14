@@ -248,7 +248,7 @@ npm run start:node
 | Playlists | `src/storage/playlists.ts` |
 | Guild Settings | `src/storage/guildSettings.ts` |
 | Config | `drizzle.config.ts` |
-| SQLite File | `storage/era-manager.sqlite` |
+| SQLite File | `storage/nexa.sqlite` |
 
 Drizzle commands:
 
