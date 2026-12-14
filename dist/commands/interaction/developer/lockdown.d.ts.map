@@ -1,1 +1,1 @@
-{"version":3,"file":"lockdown.d.ts","sourceRoot":"","sources":["../../../../src/commands/interaction/developer/lockdown.ts"],"names":[],"mappings":"AAcA,OAAO,KAAK,EAAE,YAAY,EAAE,MAAM,SAAS,CAAC;AA6B5C,QAAA,MAAM,OAAO,EAAE,YAsQd,CAAC;AAEF,eAAe,OAAO,CAAC"}
+{"version":3,"file":"lockdown.d.ts","sourceRoot":"","sources":["../../../../src/commands/interaction/developer/lockdown.ts"],"names":[],"mappings":"AAcA,OAAO,KAAK,EAAE,YAAY,EAAE,MAAM,SAAS,CAAC;AA6B5C,QAAA,MAAM,OAAO,EAAE,YA0Qd,CAAC;AAEF,eAAe,OAAO,CAAC"}
