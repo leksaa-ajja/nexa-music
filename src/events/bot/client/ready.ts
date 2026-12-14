@@ -2,7 +2,7 @@
  * Project: Era !
  * Persistent claim panel publisher.
  */
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ActivityType, Events } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ActivityType, Events, type TextChannel } from "discord.js";
 import type { NexaClient } from "@/types";
 import { log } from "@/utils/logger";
 import { postTopggStats } from "@/utils/topgg";
@@ -26,6 +26,7 @@ async function publishClaimPanel(client: NexaClient): Promise<void> {
     return;
   }
 
+  const textChannel = channel as TextChannel;
   const panel = panelMessage({
     panel: {
       eyebrow: "Era ! / Free Access",
@@ -57,7 +58,7 @@ async function publishClaimPanel(client: NexaClient): Promise<void> {
     ["main"],
   );
   let existing = saved?.channel_id === CLAIM_CHANNEL_ID
-    ? await channel.messages.fetch(saved.message_id).catch(() => null)
+    ? await textChannel.messages.fetch(saved.message_id).catch(() => null)
     : null;
 
   if (!existing) {
@@ -78,7 +79,7 @@ async function publishClaimPanel(client: NexaClient): Promise<void> {
     );
     log("success", "access", "Updated the existing Era ! claim panel");
   } else {
-    const sent = await channel.send(panel);
+    const sent = await textChannel.send(panel);
     db.run(
       "INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id",
       ["main", CLAIM_CHANNEL_ID, sent.id],
