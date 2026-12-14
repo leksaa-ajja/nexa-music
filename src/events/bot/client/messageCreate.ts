@@ -17,6 +17,7 @@ import { buildTopggVoteButton, panelMessage } from "@/utils/discord";
 import { hasTopggVote } from "@/utils/topgg";
 import type { NexaClient } from "@/types";
 import { getAccess, hasNoPrefixAccess } from "@/utils/access";
+import { getActivePlayer, hasCurrentTrack } from "@/utils/commands";
 
 export default function registerMessageCreate(client: NexaClient): void {
   client.on("messageCreate", async (message) => {
@@ -40,9 +41,12 @@ export default function registerMessageCreate(client: NexaClient): void {
 
       const permissionChannel = message.channel as GuildTextBasedChannel;
 
-      if (command.developerOnly && !client.config.developers.includes(message.author.id)) {
-        await message.channel.send(panelMessage({ panel: { eyebrow: "Restricted", title: "Developer only", description: `${command.name} is reserved for developers.` } }));
-        return;
+      if (command.developerOnly) {
+        const developmentGuildId = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
+        if (!client.config.developers.includes(message.author.id) || message.guildId !== developmentGuildId) {
+          await message.channel.send(panelMessage({ panel: { eyebrow: "Restricted", title: "Development server only", description: `${command.name} is reserved for configured developers inside the development server.` } }));
+          return;
+        }
       }
 
       if (command.premiumOnly && !getAccess(message.author.id, "special")) {
@@ -80,6 +84,30 @@ export default function registerMessageCreate(client: NexaClient): void {
           await message.channel.send(panelMessage({ panel: { eyebrow: "Permissions", title: "Bot permissions missing", description: `I need these permissions: ${command.clientPermissions.join(", ")}.` } }));
           return;
         }
+      }
+
+      const memberChannelId = message.member.voice.channelId;
+      const botChannelId = message.guild.members.me?.voice.channelId ?? null;
+      const player = getActivePlayer(client, message.guildId);
+
+      if (command.inVoice && !memberChannelId) {
+        await message.channel.send(panelMessage({ panel: { eyebrow: "Voice required", title: "Join a voice channel", description: "You must be in a voice channel before using this command." } }));
+        return;
+      }
+
+      if (command.sameVoice && botChannelId && memberChannelId !== botChannelId) {
+        await message.channel.send(panelMessage({ panel: { eyebrow: "Voice required", title: "Wrong voice channel", description: "You must join the same voice channel as the bot." } }));
+        return;
+      }
+
+      if (command.player && !player) {
+        await message.channel.send(panelMessage({ panel: { eyebrow: "Playback", title: "No active player", description: "There is no active player in this server." } }));
+        return;
+      }
+
+      if (command.current && !hasCurrentTrack(player)) {
+        await message.channel.send(panelMessage({ panel: { eyebrow: "Playback", title: "Nothing is playing", description: "Start playback before using this command." } }));
+        return;
       }
 
       if (command.category === "music" && message.guild.members.me) {
