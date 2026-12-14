@@ -35,14 +35,14 @@ function log(level, scope, message, extra) {
     console.log(`${label} ${scopeLabel} ${message} ${dim}${stamp()}${reset}`, extra);
 }
 function printBanner() {
-    const red = "\u001b[38;5;196m";
-    const rose = "\u001b[38;5;203m";
-    const soft = "\u001b[38;5;217m";
-    console.log(`${red}NN   NEEEE  XX   XA    AA  ${reset}`);
-    console.log(`${rose}NN  NE   EE  XX  AAAA  AAAA${reset}`);
-    console.log(`${soft}NNNNE   EEEE XX AA  AA AA  ${reset}`);
-    console.log(`${rose}NN NNE  EEE  XX AAAAAAAA   ${reset}`);
-    console.log(`${red}NN  NNEEEE   XX AA    AA   ${reset}`);
+    const red = "\\u001b[38;5;196m";
+    const rose = "\\u001b[38;5;203m";
+    const soft = "\\u001b[38;5;217m";
+    console.log(`${red}EEEE  RRRR   AAA  ${reset}`);
+    console.log(`${rose}E     R   R A   A ${reset}`);
+    console.log(`${soft}EEE   RRRR  AAAAA ${reset}`);
+    console.log(`${rose}E     R R   A   A ${reset}`);
+    console.log(`${red}EEEE  R  RR A   A ${reset}`);
     console.log(`${soft}Era Manager v3 | console online${reset}`);
 }
 //# sourceMappingURL=logger.js.map

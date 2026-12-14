@@ -20,7 +20,7 @@ const config = {
         : ["875402851986325504"],
     nodes: [
         {
-            name: process.env.NODE_NAME ?? "nexa-1",
+            name: process.env.NODE_NAME ?? "era-manager-node",
             host: process.env.NODE_HOST ?? "lava-v4.ajieblogs.eu.org",
             password: process.env.NODE_PASSWORD ?? "https://dsc.gg/ajidevserver",
             port: parseInt(process.env.NODE_PORT ?? "443", 10),
