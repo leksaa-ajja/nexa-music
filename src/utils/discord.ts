@@ -100,10 +100,10 @@ export function buildPanel(options: PanelOptions): ContainerBuilder {
   // Legacy eyebrow labels such as "Nexa Music" or "Era !" are intentionally
   // not repeated; the command title carries the feature name.
   const cleanTitle = options.title
-    .replace(/\\b(?:Era\\s*!|Era Manager|Nexa Music)\\b/gi, "")
-    .replace(/\\s{2,}/g, " ")
+    .replace(/\b(?:Era\s*!|Era Manager|Nexa Music)\b/gi, "")
+    .replace(/\s{2,}/g, " ")
     .trim();
-  const header = `### ERA MANAGER\\n## ${cleanTitle || options.title}`;
+  const header = \`### ERA MANAGER\n## \${cleanTitle || options.title}\`;
 
   container.addTextDisplayComponents(new TextDisplayBuilder().setContent(header));
 
