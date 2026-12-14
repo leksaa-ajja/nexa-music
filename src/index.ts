@@ -38,6 +38,7 @@ const shardCount = Number.isInteger(parsedShardCount) && (parsedShardCount as nu
 const client = new NexaClient({
   intents: [
     GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildModeration,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.GuildVoiceStates,
     GatewayIntentBits.GuildMessageReactions,
