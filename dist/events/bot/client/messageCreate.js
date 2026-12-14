@@ -13,12 +13,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = registerMessageCreate;
 const discord_js_1 = require("discord.js");
 const commands_1 = require("../../../utils/commands.js");
+const db_1 = require("../../../storage/db.js");
 const discord_1 = require("../../../utils/discord.js");
 const topgg_1 = require("../../../utils/topgg.js");
 function registerMessageCreate(client) {
     client.on("messageCreate", async (message) => {
         try {
-            const args = (0, commands_1.ensureMessageContent)(message, client.config.prefix);
+            const serverPrefix = db_1.db.get("SELECT prefix FROM guild_prefixes WHERE guild_id = ?", [message.guildId])?.prefix ?? client.config.prefix;
+            const args = (0, commands_1.ensureMessageContent)(message, serverPrefix);
             if (!args || !message.guild) {
                 return;
             }
