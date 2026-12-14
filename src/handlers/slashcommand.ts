@@ -104,6 +104,38 @@ export default async function loadSlashCommands(client: NexaClient): Promise<voi
   const rest = new REST({ version: "10" }).setToken(token);
   await resetCommandsIfRequested(rest, client.config.clientid);
   await cleanupOldCommands(rest, client.config.clientid, new Set(slashCommands.map((command) => command.name)));
-  await rest.put(Routes.applicationCommands(client.config.clientid), { body: slashCommands });
+  // Strip Era Manager's internal command metadata (userPermissions, aliases, run, category, etc.)
+  // before sending definitions to Discord. PermissionFlagsBits are BigInts and cannot be JSON-stringified.
+  const apiCommands = slashCommands.map((command) => {
+    const {
+      name,
+      description,
+      options,
+      default_member_permissions,
+      dm_permission,
+      nsfw,
+      type,
+      contexts,
+      integration_types,
+      name_localizations,
+      description_localizations,
+    } = command;
+
+    return {
+      name,
+      description,
+      options,
+      default_member_permissions,
+      dm_permission,
+      nsfw,
+      type,
+      contexts,
+      integration_types,
+      name_localizations,
+      description_localizations,
+    };
+  });
+
+  await rest.put(Routes.applicationCommands(client.config.clientid), { body: apiCommands });
   log("success", "commands", "Registered application commands with Discord");
 }
