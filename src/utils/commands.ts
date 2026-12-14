@@ -99,7 +99,7 @@ export function ensureMessageContent(message: Message, prefix: string, noPrefixE
   const input = (hasPrefix ? message.content.slice(prefix.length) : message.content).trim();
   if (!input) return null;
   const args: string[] = [];
-  const tokenPattern = /"([^"]*)"|\'([^\']*)\'|(\\S+)/g;
+  const tokenPattern = /"([^"]*)"|'([^']*)'|(\S+)/g;
   let match: RegExpExecArray | null;
   while ((match = tokenPattern.exec(input)) !== null) {
     args.push(match[1] ?? match[2] ?? match[3]);
