@@ -55,7 +55,9 @@ function registerInteractionCreate(client) {
                     lines: [
                         "**AVAILABLE: /antinuke** — audit-log burst monitoring for channel, role, webhook, ban and bot-add actions",
                         "**AVAILABLE: /raidguard** — join-burst monitoring with configurable alert threshold and log channel",
-                        "**ALERTS ONLY** — both monitors notify staff; neither applies automatic punishment or destructive lockdown actions",
+                        "**AVAILABLE: /lockdown** — preview, confirmed text-channel lockdown, persistent permission snapshot and restore",
+                        "**ALERTS ONLY** — anti-nuke and raid monitors notify staff; neither applies automatic punishment",
+                        "**LOCKDOWN SCOPE** — only @everyone Send Messages in manageable text/announcement channels; original states are saved for recovery",
                         "**REQUIREMENT** — enable the Server Members Intent in the Discord Developer Portal for join monitoring."
                     ],
                 },
@@ -88,7 +90,8 @@ function registerInteractionCreate(client) {
                     lines: [
                         "**AVAILABLE: /report** — submit a bug report to the configured report channel",
                         "**AVAILABLE: /suggestion** — submit a feature idea to the configured suggestion channel",
-                        "**AVAILABLE** — persistent report/suggestion triage with Open, Under Review, Resolve/Accept, Decline and Reopen controls; status changes record the staff actor and timestamp.\n**IN DEVELOPMENT** — partner records and event management",
+                        "**AVAILABLE: /communityadmin** — create/list/cancel community events and add/list/remove partner records; data is stored persistently in SQLite",
+                        "**AVAILABLE** — persistent report/suggestion triage with Open, Under Review, Resolve/Accept, Decline and Reopen controls; status changes record the staff actor and timestamp.",
                     ],
                 },
                 owner: {
