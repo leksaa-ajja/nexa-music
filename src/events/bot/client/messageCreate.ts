@@ -40,6 +40,8 @@ export default function registerMessageCreate(client: NexaClient): void {
       }
 
       const permissionChannel = message.channel as GuildTextBasedChannel;
+      const member = message.member ?? await message.guild.members.fetch(message.author.id).catch(() => null);
+      if (!member) return;
 
       if (command.developerOnly) {
         const developmentGuildId = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
@@ -70,9 +72,9 @@ export default function registerMessageCreate(client: NexaClient): void {
         }
       }
 
-      if (command.userPermissions?.length && message.member) {
+      if (command.userPermissions?.length && member) {
         const permissions = PermissionsBitField.resolve(command.userPermissions);
-        if (!permissionChannel.permissionsFor(message.member)?.has(permissions)) {
+        if (!permissionChannel.permissionsFor(member)?.has(permissions)) {
           await message.channel.send(panelMessage({ panel: { eyebrow: "Permissions", title: "Missing permissions", description: `You need these permissions: ${command.userPermissions.join(", ")}.` } }));
           return;
         }
@@ -86,7 +88,7 @@ export default function registerMessageCreate(client: NexaClient): void {
         }
       }
 
-      const memberChannelId = message.member.voice.channelId;
+      const memberChannelId = member.voice.channelId;
       const botChannelId = message.guild.members.me?.voice.channelId ?? null;
       const player = getActivePlayer(client, message.guildId);
 
@@ -112,7 +114,7 @@ export default function registerMessageCreate(client: NexaClient): void {
 
       if (command.category === "music" && message.guild.members.me) {
         const me = message.guild.members.me;
-        const voicePermissions = message.member?.voice.channel?.permissionsFor(me);
+        const voicePermissions = member.voice.channel?.permissionsFor(me);
         const textPermissions = permissionChannel.permissionsFor(me);
         const missingVoice = !voicePermissions?.has([
           PermissionsBitField.Flags.Connect,
