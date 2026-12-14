@@ -80,7 +80,7 @@ async function archiveAndDm(client: NexaClient, channel: TextChannel, ticket: Ti
       ] } }),
       files: [transcript],
       allowedMentions: { parse: [] },
-    } as any).catch((error) => log("warn", "tickets", "Could not archive ticket transcript", error));
+    } as any).catch((error: unknown) => log("warn", "tickets", "Could not archive ticket transcript", error));
   }
   const dmTranscript = await buildTranscript(channel);
   const creator = await client.users.fetch(ticket.creator_id).catch(() => null);
@@ -158,10 +158,10 @@ export default function registerTicketInteractions(client: NexaClient): void {
           components: ticketControls(),
           allowedMentions: { users: [interaction.user.id] },
         });
-        await interaction.editReply(panelReply({ ephemeral: true, panel: { title: "Ticket created", description: "Your private ticket is ready: <#" + ticketChannel.id + ">." } }));
+        await interaction.editReply(panelEdit({ panel: { title: "Ticket created", description: "Your private ticket is ready: <#" + ticketChannel.id + ">." } }));
       } catch (error) {
         log("error", "tickets", "Could not create ticket channel", error);
-        await interaction.editReply(panelReply({ ephemeral: true, panel: { title: "Ticket creation failed", description: "I could not create your ticket. Please contact the support team." } }));
+        await interaction.editReply(panelEdit({ panel: { title: "Ticket creation failed", description: "I could not create your ticket. Please contact the support team." } }));
       }
       return;
     }
