@@ -11,7 +11,7 @@
 
 import { PermissionsBitField, type GuildTextBasedChannel, type GuildMember } from "discord.js";
 import { getActivePlayer, hasCurrentTrack } from "@/utils/commands";
-import { buildTopggVoteButton, panelMessage, panelReply } from "@/utils/discord";
+import { buildTopggVoteButton, panelEdit, panelMessage, panelReply } from "@/utils/discord";
 import { hasTopggVote } from "@/utils/topgg";
 import type { NexaClient } from "@/types";
 import { claimAccess, formatExpiry, getAccess, type AccessType } from "@/utils/access";
@@ -19,6 +19,113 @@ import { claimAccess, formatExpiry, getAccess, type AccessType } from "@/utils/a
 export default function registerInteractionCreate(client: NexaClient): void {
   client.on("interactionCreate", async (interaction) => {
     if (!interaction.inGuild()) {
+      return;
+    }
+
+    // Private Developer Suite navigation. Re-check authorization on every
+    // component interaction; a visible menu is never treated as permission.
+    if (interaction.isStringSelectMenu() && interaction.customId === "era_suite:nav") {
+      const developmentGuildId = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
+      if (
+        interaction.guildId !== developmentGuildId ||
+        !client.config.developers.includes(interaction.user.id)
+      ) {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            title: "Access denied",
+            description: "This private Era ! control centre is restricted to configured developers in the development server.",
+          },
+        }));
+        return;
+      }
+
+      const modules: Record<string, { title: string; description: string; lines: string[] }> = {
+        staff: {
+          title: "Staff Management",
+          description: "Development-team operations and accountability.",
+          lines: [
+            "**STAFF DIRECTORY** — authorized team roster and role overview",
+            "**DUTY & ACTIVITY** — staff duty state and activity records",
+            "**STAFF RECORDS** — notes, strikes and promotion history",
+            "**APPLICATIONS** — review and manage staff applications",
+            "",
+            "Staff actions will be permission-scoped and recorded in the suite audit trail.",
+          ],
+        },
+        security: {
+          title: "Anti-Nuke & Security",
+          description: "Protection controls for the configured development server.",
+          lines: [
+            "**ANTI-NUKE** — monitor high-risk role, channel and webhook changes",
+            "**ANTI-RAID** — detect unusual join bursts and suspicious activity",
+            "**ALERT ROUTING** — configure security notifications",
+            "**EMERGENCY RESPONSE** — controlled lockdown and recovery workflow",
+            "",
+            "Destructive responses will use explicit thresholds and safe allowlists.",
+          ],
+        },
+        server: {
+          title: "Server Management",
+          description: "Configuration and intelligence for the development community.",
+          lines: [
+            "**VANITY & TAGS** — monitor configured vanity and server-tag settings",
+            "**INVITE INTELLIGENCE** — invite attribution and usage records",
+            "**SERVER CONFIG** — review managed server settings",
+            "**AUDIT HISTORY** — searchable records of suite-managed changes",
+          ],
+        },
+        operations: {
+          title: "Developer Operations",
+          description: "Operational controls for Era ! services.",
+          lines: [
+            "**MAINTENANCE** — announce planned service maintenance",
+            "**ANNOUNCEMENTS** — publish developer notices to configured channels",
+            "**DIAGNOSTICS** — inspect shard, gateway and Lavalink health",
+            "**DEPLOYMENTS** — record release and deployment notices",
+          ],
+        },
+        community: {
+          title: "Community Management",
+          description: "Tools for running the Era ! development community.",
+          lines: [
+            "**REPORTS** — triage and track community reports",
+            "**SUGGESTIONS** — review, label and resolve suggestions",
+            "**PARTNERSHIPS** — maintain partner records",
+            "**EVENTS** — coordinate community events and notices",
+          ],
+        },
+        owner: {
+          title: "Owner Controls",
+          description: "Highest-trust controls reserved for configured bot developers.",
+          lines: [
+            "**CONFIGURATION** — inspect critical suite configuration",
+            "**BACKUPS** — manage verified configuration snapshots",
+            "**EMERGENCY CONTROLS** — guarded recovery and maintenance actions",
+            "**SYSTEM DIAGNOSTICS** — inspect runtime and storage health",
+            "",
+            "Sensitive actions will require confirmation and create an audit record.",
+          ],
+        },
+      };
+
+      const selected = modules[interaction.values[0]];
+      if (!selected) {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: { title: "Unknown module", description: "That Developer Suite module is not available." },
+        }));
+        return;
+      }
+
+      await interaction.update(panelEdit({
+        panel: {
+          eyebrow: "ERA ! / PRIVATE CONSOLE",
+          title: selected.title,
+          description: selected.description,
+          lines: selected.lines,
+        },
+      }));
       return;
     }
 
