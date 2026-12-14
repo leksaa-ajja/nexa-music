@@ -75,7 +75,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
               "When it expires, return to the [Era ! Support Server](https://discord.com/channels/1575257969854119936) and press **" + (accessType === "no_prefix" ? "Claim 3 weeks" : "Claim Special Access") + "** again.",
             ],
           },
-        }));;
+        }));
         await interaction.reply(panelReply({
           ephemeral: true,
           panel: {
