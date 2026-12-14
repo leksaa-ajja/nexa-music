@@ -103,7 +103,7 @@ export function buildPanel(options: PanelOptions): ContainerBuilder {
     .replace(/\b(?:Era\s*!|Era Manager|Nexa Music)\b/gi, "")
     .replace(/\s{2,}/g, " ")
     .trim();
-  const header = \`### ERA MANAGER\n## \${cleanTitle || options.title}\`;
+  const header = `### ERA MANAGER\n## ${cleanTitle || options.title}`;
 
   container.addTextDisplayComponents(new TextDisplayBuilder().setContent(header));
 
