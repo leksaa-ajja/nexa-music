@@ -70,6 +70,17 @@ function createAdapter() {
     };
 }
 const sqlite = createAdapter();
+// All shards share this SQLite file. WAL allows concurrent readers while a shard
+// writes a claim, and the busy timeout lets other shards wait for short write
+// locks instead of failing a command during simultaneous interactions.
+// FULL synchronous mode asks SQLite to flush committed transactions before
+// reporting success, improving durability across abrupt process restarts.
+sqlite.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA synchronous = FULL;
+  PRAGMA busy_timeout = 10000;
+  PRAGMA wal_autocheckpoint = 1000;
+`);
 sqlite.exec(`
   CREATE TABLE IF NOT EXISTS guild_prefixes (\n    guild_id TEXT PRIMARY KEY,\n    prefix TEXT NOT NULL\n  );\n\n  CREATE TABLE IF NOT EXISTS playlists (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
