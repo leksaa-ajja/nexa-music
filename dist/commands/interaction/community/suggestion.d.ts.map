@@ -1,1 +1,1 @@
-{"version":3,"file":"suggestion.d.ts","sourceRoot":"","sources":["../../../../src/commands/interaction/community/suggestion.ts"],"names":[],"mappings":"AAKA,OAAO,KAAK,EAAE,YAAY,EAAE,MAAM,SAAS,CAAC;AAI5C,QAAA,MAAM,OAAO,EAAE,YA6Bd,CAAC;AACF,eAAe,OAAO,CAAC"}
+{"version":3,"file":"suggestion.d.ts","sourceRoot":"","sources":["../../../../src/commands/interaction/community/suggestion.ts"],"names":[],"mappings":"AAMA,OAAO,KAAK,EAAE,YAAY,EAAE,MAAM,SAAS,CAAC;AAa5C,QAAA,MAAM,OAAO,EAAE,YA4Cd,CAAC;AACF,eAAe,OAAO,CAAC"}

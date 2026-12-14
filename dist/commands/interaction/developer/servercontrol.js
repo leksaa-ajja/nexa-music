@@ -23,6 +23,7 @@ const command = {
                 { name: "Server overview", value: "overview" },
                 { name: "Invite intelligence", value: "invites" },
                 { name: "Vanity status", value: "vanity" },
+                { name: "Role permission audit", value: "role-audit" },
             ],
         },
     ],
@@ -82,6 +83,77 @@ const command = {
                         "Vanity URL changes are controlled by Discord server eligibility and permissions.",
                         "This module reports the current state only; it does not claim to change or reserve vanity URLs.",
                     ],
+                },
+            }));
+            return;
+        }
+        if (action === "role-audit") {
+            const roles = await guild.roles.fetch().catch(() => null);
+            if (!roles) {
+                await interaction.reply((0, discord_1.panelReply)({
+                    ephemeral: true,
+                    panel: {
+                        title: "Role data unavailable",
+                        description: "Discord did not return the server role list. Check the bot's role visibility and try again.",
+                    },
+                }));
+                return;
+            }
+            const riskyPermissions = [
+                "Administrator",
+                "ManageGuild",
+                "ManageRoles",
+                "ManageChannels",
+                "ManageWebhooks",
+                "BanMembers",
+                "KickMembers",
+                "ModerateMembers",
+                "MentionEveryone",
+                "ManageGuildExpressions",
+            ];
+            const everyoneRole = roles.find((role) => role.id === guild.id);
+            const everyoneGrants = everyoneRole
+                ? riskyPermissions.filter((permission) => everyoneRole.permissions.has(permission))
+                : [];
+            const elevated = [...roles.values()]
+                .filter((role) => !role.managed && role.id !== guild.id && riskyPermissions.some((permission) => role.permissions.has(permission)))
+                .sort((a, b) => b.position - a.position)
+                .slice(0, 20);
+            const botMember = guild.members.me;
+            const configuredStaffRole = STAFF_ROLE_ID ? roles.get(STAFF_ROLE_ID) : null;
+            const hierarchyLines = [
+                "Bot highest role: " + (botMember?.roles.highest ? "<@&" + botMember.roles.highest.id + "> (position " + botMember.roles.highest.position + ")" : "Unavailable"),
+                configuredStaffRole
+                    ? "Configured staff role: <@&" + configuredStaffRole.id + "> (position " + configuredStaffRole.position + ")" +
+                        (botMember && botMember.roles.highest.position > configuredStaffRole.position
+                            ? " — bot can manage this role by hierarchy."
+                            : " — **WARNING: bot role is not above the staff role.**")
+                    : "Configured staff role: Not configured or not found.",
+            ];
+            const lines = [
+                "**Role hierarchy**",
+                ...hierarchyLines,
+                "",
+                "**@everyone baseline**",
+                everyoneGrants.length
+                    ? "Review recommended: @everyone grants " + everyoneGrants.map((permission) => "`" + permission + "`").join(", ")
+                    : "No selected elevated permissions are granted to @everyone.",
+                "",
+                "**Elevated roles**",
+                ...(elevated.length
+                    ? elevated.map((role) => {
+                        const grants = riskyPermissions.filter((permission) => role.permissions.has(permission));
+                        return "<@&" + role.id + "> — " + grants.map((permission) => "`" + permission + "`").join(", ");
+                    })
+                    : ["No non-managed roles with the selected elevated permissions were found."]),
+            ];
+            await interaction.reply((0, discord_1.panelReply)({
+                ephemeral: true,
+                panel: {
+                    eyebrow: "ERA ! / SECURITY REVIEW",
+                    title: "Role Permission Audit",
+                    description: "Read-only review of @everyone and roles with elevated server permissions. This does not change roles or permissions.",
+                    lines,
                 },
             }));
             return;

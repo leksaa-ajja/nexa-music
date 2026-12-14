@@ -13,6 +13,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = registerInteractionCreate;
 const discord_js_1 = require("discord.js");
 const commands_1 = require("../../../utils/commands.js");
+const db_1 = require("../../../storage/db.js");
 const discord_1 = require("../../../utils/discord.js");
 const topgg_1 = require("../../../utils/topgg.js");
 const access_1 = require("../../../utils/access.js");
@@ -88,7 +89,7 @@ function registerInteractionCreate(client) {
                     lines: [
                         "**AVAILABLE: /report** — submit a bug report to the configured report channel",
                         "**AVAILABLE: /suggestion** — submit a feature idea to the configured suggestion channel",
-                        "**IN DEVELOPMENT** — staff triage, partner records and event management",
+                        "**AVAILABLE** — persistent report/suggestion triage with Open, Under Review, Resolve/Accept, Decline and Reopen controls; status changes record the staff actor and timestamp.\n**IN DEVELOPMENT** — partner records and event management",
                     ],
                 },
                 owner: {
@@ -115,6 +116,39 @@ function registerInteractionCreate(client) {
                     description: selected.description,
                     lines: selected.lines,
                 },
+            }));
+            return;
+        }
+        if (interaction.isButton() && interaction.customId.startsWith("era_triage:")) {
+            const match = interaction.customId.match(/^era_triage:(report|suggestion):(\d+):(open|reviewing|resolved|declined)$/);
+            const developmentGuildId = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
+            const staffRoleId = process.env.DEVELOPER_STAFF_ROLE_ID ?? process.env.MODERATOR_ROLE_ID ?? "";
+            const member = interaction.member;
+            const authorized = interaction.guildId === developmentGuildId
+                && (client.config.developers.includes(interaction.user.id) || Boolean(staffRoleId && member.roles.cache.has(staffRoleId)));
+            if (!authorized || !match) {
+                await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Access denied", description: "Community triage controls are restricted to authorized Era ! development staff." } }));
+                return;
+            }
+            const [, recordType, rawId, nextStatus] = match;
+            const id = Number(rawId);
+            const record = db_1.db.get("SELECT id, guild_id, record_type, title, details, submitter_id, status, message_id FROM era_community_triage WHERE id = ? AND record_type = ?", [id, recordType]);
+            if (!record || !interaction.channel || !interaction.message || record.message_id !== interaction.message.id) {
+                await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Record unavailable", description: "This community record could not be found in the database." } }));
+                return;
+            }
+            const allowedStatus = nextStatus;
+            db_1.db.run("UPDATE era_community_triage SET status = ?, updated_at = ?, updated_by = ? WHERE id = ?", [allowedStatus, Date.now(), interaction.user.id, id]);
+            const labels = { open: "OPEN", reviewing: "UNDER REVIEW", resolved: recordType === "suggestion" ? "ACCEPTED" : "RESOLVED", declined: "DECLINED" };
+            const buttons = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId(`era_triage:${recordType}:${id}:reviewing`).setLabel("Under review").setStyle(discord_js_1.ButtonStyle.Primary), new discord_js_1.ButtonBuilder().setCustomId(`era_triage:${recordType}:${id}:resolved`).setLabel(recordType === "suggestion" ? "Accept" : "Resolve").setStyle(discord_js_1.ButtonStyle.Success), new discord_js_1.ButtonBuilder().setCustomId(`era_triage:${recordType}:${id}:declined`).setLabel("Decline").setStyle(discord_js_1.ButtonStyle.Danger), new discord_js_1.ButtonBuilder().setCustomId(`era_triage:${recordType}:${id}:open`).setLabel("Reopen").setStyle(discord_js_1.ButtonStyle.Secondary));
+            await interaction.update((0, discord_1.panelEdit)({
+                panel: {
+                    eyebrow: "ERA ! / COMMUNITY INTAKE",
+                    title: (recordType === "report" ? "Bug Report #" : "Feature Suggestion #") + id,
+                    description: "**Status:** " + labels[allowedStatus] + "\\n**Last updated by:** <@" + interaction.user.id + ">",
+                    lines: ["**Title:** " + record.title, "**Submitted by:** <@" + record.submitter_id + ">", "", "**Details**", record.details],
+                },
+                components: [buttons],
             }));
             return;
         }

@@ -20,16 +20,30 @@ const riskyActions = new Set([
     discord_js_1.AuditLogEvent.MemberBanAdd,
     discord_js_1.AuditLogEvent.BotAdd,
 ]);
+const DEVELOPMENT_GUILD_ID = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
 const WINDOW_MS = 15_000;
 const recentActions = new Map();
 const alertCooldown = new Map();
 function registerSecurityAudit(client) {
     client.on("guildAuditLogEntryCreate", async (entry, guild) => {
         try {
+            if (guild.id !== DEVELOPMENT_GUILD_ID || entry.executorId === client.user?.id)
+                return;
             const config = db_1.db.get("SELECT enabled, threshold, log_channel_id FROM era_security_config WHERE guild_id = ?", [guild.id]);
             if (!config?.enabled || !config.log_channel_id || !entry.executorId || !riskyActions.has(entry.action))
                 return;
             const now = Date.now();
+            if (recentActions.size > 500) {
+                for (const [storedKey, storedTimes] of recentActions) {
+                    const activeTimes = storedTimes.filter((time) => now - time <= WINDOW_MS);
+                    if (activeTimes.length)
+                        recentActions.set(storedKey, activeTimes);
+                    else {
+                        recentActions.delete(storedKey);
+                        alertCooldown.delete(storedKey);
+                    }
+                }
+            }
             const key = guild.id + ":" + entry.executorId;
             const timestamps = (recentActions.get(key) ?? []).filter((time) => now - time <= WINDOW_MS);
             timestamps.push(now);
