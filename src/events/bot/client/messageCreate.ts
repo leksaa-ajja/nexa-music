@@ -11,7 +11,8 @@
 
 import type { GuildTextBasedChannel } from "discord.js";
 import { PermissionsBitField } from "discord.js";
-import { ensureMessageContent, getPrefixCommand } from "@/utils/commands";\nimport { db } from "@/storage/db";
+import { ensureMessageContent, getPrefixCommand } from "@/utils/commands";
+import { db } from "@/storage/db";
 import { buildTopggVoteButton, panelMessage } from "@/utils/discord";
 import { hasTopggVote } from "@/utils/topgg";
 import type { NexaClient } from "@/types";
@@ -19,7 +20,8 @@ import type { NexaClient } from "@/types";
 export default function registerMessageCreate(client: NexaClient): void {
   client.on("messageCreate", async (message) => {
     try {
-      const serverPrefix = db.get<{ prefix: string }>("SELECT prefix FROM guild_prefixes WHERE guild_id = ?", [message.guildId])?.prefix ?? client.config.prefix;\n      const args = ensureMessageContent(message, serverPrefix);
+      const serverPrefix = db.get<{ prefix: string }>("SELECT prefix FROM guild_prefixes WHERE guild_id = ?", [message.guildId])?.prefix ?? client.config.prefix;
+      const args = ensureMessageContent(message, serverPrefix);
       if (!args || !message.guild) {
         return;
       }
