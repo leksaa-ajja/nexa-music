@@ -24,6 +24,7 @@ const DEVELOPMENT_GUILD_ID = process.env.DEVELOPMENT_GUILD_ID ?? "15752579698541
 const WINDOW_MS = 15_000;
 const recentActions = new Map<string, number[]>();
 const alertCooldown = new Map<string, number>();
+let lastMapCleanup = 0;
 
 export default function registerSecurityAudit(client: NexaClient): void {
   client.on("guildAuditLogEntryCreate", async (entry, guild) => {
@@ -37,14 +38,17 @@ export default function registerSecurityAudit(client: NexaClient): void {
       if (!config?.enabled || !config.log_channel_id || !entry.executorId || !riskyActions.has(entry.action)) return;
 
       const now = Date.now();
-      if (recentActions.size > 500) {
+      // Prune inactive executors periodically, even when the map never reaches
+      // the old size threshold. This keeps one-off audit actors from accumulating.
+      if (now - lastMapCleanup >= WINDOW_MS) {
+        lastMapCleanup = now;
         for (const [storedKey, storedTimes] of recentActions) {
           const activeTimes = storedTimes.filter((time) => now - time <= WINDOW_MS);
           if (activeTimes.length) recentActions.set(storedKey, activeTimes);
-          else {
-            recentActions.delete(storedKey);
-            alertCooldown.delete(storedKey);
-          }
+          else recentActions.delete(storedKey);
+        }
+        for (const [storedKey, alertedAt] of alertCooldown) {
+          if (now - alertedAt >= WINDOW_MS) alertCooldown.delete(storedKey);
         }
       }
       const key = guild.id + ":" + entry.executorId;
