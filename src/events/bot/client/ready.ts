@@ -76,9 +76,11 @@ export default function registerReady(client: NexaClient): void {
       status: "online",
     });
     await postTopggStats(client);
-    await publishClaimPanel(client).catch((error) => {
-      log("error", "access", "Could not publish the claim panel", error);
-    });
+    if (!client.shard || client.shard.ids.includes(0)) {
+      await publishClaimPanel(client).catch((error) => {
+        log("error", "access", "Could not publish the claim panel", error);
+      });
+    }
     log("success", "client", "Logged in as " + readyClient.user.tag + " (Era !)");
   });
 }
