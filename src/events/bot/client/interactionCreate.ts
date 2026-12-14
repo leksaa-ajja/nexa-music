@@ -176,12 +176,13 @@ export default function registerInteractionCreate(client: NexaClient): void {
       const benefit = interaction.customId.split(":")[1];
       if (benefit !== "no_prefix" && benefit !== "special") return;
       const accessType = benefit as AccessType;
+      await interaction.deferReply({ ephemeral: true });
 
       try {
         const supportGuild = await client.guilds.fetch("1575257969854119936");
         await supportGuild.members.fetch(interaction.user.id);
       } catch {
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Era ! / Access",
@@ -194,7 +195,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
 
       const existing = getAccess(interaction.user.id, accessType);
       if (existing) {
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Era ! / Access",
@@ -207,7 +208,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
 
       const result = claimAccess(interaction.user.id, accessType);
       if (result.status === "active") {
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Era Manager / Access",
@@ -237,7 +238,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
             ],
           },
         }));
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Era ! / Access",
@@ -246,7 +247,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
           },
         }));
       } catch {
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Era ! / Access",
@@ -259,12 +260,13 @@ export default function registerInteractionCreate(client: NexaClient): void {
     }
 
     if (interaction.isButton() && interaction.customId.startsWith("player_")) {
+      await interaction.deferReply({ ephemeral: true });
       const member = interaction.member as GuildMember;
       const guild = interaction.guild!;
       const player = getActivePlayer(client, interaction.guildId);
 
       if (!player) {
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Playback",
@@ -279,7 +281,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
       const botChannelId = guild.members.me?.voice.channelId ?? null;
 
       if (!memberChannelId || (botChannelId && memberChannelId !== botChannelId)) {
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Voice required",
@@ -292,7 +294,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
 
       if (interaction.customId === "player_toggle_pause") {
         if (!hasCurrentTrack(player)) {
-          await interaction.reply(panelReply({
+          await interaction.editReply(panelEdit({
             ephemeral: true,
             panel: {
               eyebrow: "Playback",
@@ -304,7 +306,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
         }
 
         await player.pause(!player.paused);
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Playback",
@@ -317,7 +319,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
 
       if (interaction.customId === "player_skip") {
         if (!hasCurrentTrack(player)) {
-          await interaction.reply(panelReply({
+          await interaction.editReply(panelEdit({
             ephemeral: true,
             panel: {
               eyebrow: "Playback",
@@ -330,7 +332,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
 
         const skippedTitle = player.current?.info.title ?? "current track";
         await player.stop();
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Playback",
@@ -344,7 +346,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
       if (interaction.customId === "player_stop") {
         player.queue.clear();
         await player.destroy();
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Playback",
@@ -360,7 +362,7 @@ export default function registerInteractionCreate(client: NexaClient): void {
           ? player.queue.slice(0, 10).map((track, index) => `${index + 1}. ${track.info.title} - ${track.info.author}`)
           : ["No tracks are waiting in the queue."];
 
-        await interaction.reply(panelReply({
+        await interaction.editReply(panelEdit({
           ephemeral: true,
           panel: {
             eyebrow: "Queue",
