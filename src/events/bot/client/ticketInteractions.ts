@@ -102,12 +102,15 @@ export default function registerTicketInteractions(client: NexaClient): void {
       return;
     }
     const saved = db.get<{ channel_id: string; message_id: string }>("SELECT channel_id, message_id FROM ticket_panel WHERE panel_key = ?", ["main"]);
+    const savedMessage = saved?.channel_id === SUPPORT_CHANNEL_ID
+      ? await channel.messages.fetch(saved.message_id).catch(() => null)
+      : null;
     const recent = await channel.messages.fetch({ limit: 100 });
     const matching = [...recent.values()]
       .filter((message) => message.author.id === client.user?.id
         && message.components.some((row) => row.components.some((component: any) => component.customId === "era_ticket:create")))
       .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
-    const existing = matching.find((message) => message.id === saved?.message_id) ?? matching[0] ?? null;
+    const existing = savedMessage ?? matching[0] ?? null;
     // Remove old copies so the channel has exactly one active ticket panel.
     await Promise.all(matching.filter((message) => message.id !== existing?.id)
       .map((message) => message.delete().catch(() => null)));
