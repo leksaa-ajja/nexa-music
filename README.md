@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/koddyvx/Nexa-Music"><img src="https://img.shields.io/badge/Release-v3.0.0-E63946?style=for-the-badge" alt="Release v3.0.0" /></a>
+  <a href="https://github.com/leksaa-ajja/nexa-music"><img src="https://img.shields.io/badge/Release-v3.0.0-E63946?style=for-the-badge" alt="Release v3.0.0" /></a>
   <a href="https://bun.sh"><img src="https://img.shields.io/badge/Bun-1.2%2B-111111?style=for-the-badge&logo=bun&logoColor=white" alt="Bun 1.2+" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/badge/Node.js-18%2B-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 18+" /></a>
   <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5.x" /></a>
@@ -154,8 +154,8 @@ src/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/koddyvx/Nexa-Music.git
-cd Nexa-Music
+git clone https://github.com/leksaa-ajja/nexa-music.git
+cd nexa-music
 ```
 
 ### 2. Install dependencies
@@ -198,7 +198,7 @@ EMBED_COLOR=ff0000
 SEARCH_ENGINE=ytsearch
 
 # Lavalink Node
-NODE_NAME=nexa-1
+NODE_NAME=era-manager-node
 NODE_HOST=lava-v4.ajieblogs.eu.org
 NODE_PORT=443
 NODE_PASSWORD=your_lavalink_password
@@ -248,7 +248,7 @@ npm run start:node
 | Playlists | `src/storage/playlists.ts` |
 | Guild Settings | `src/storage/guildSettings.ts` |
 | Config | `drizzle.config.ts` |
-| SQLite File | `storage/nexa.sqlite` |
+| SQLite File | `storage/era-manager.sqlite` |
 
 Drizzle commands:
 
