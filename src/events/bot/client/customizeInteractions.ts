@@ -45,7 +45,6 @@ const palettes = {
   Emerald: 0x2ECC71, Sunset: 0xF39C12, Midnight: 0x5865F2,
 } as const;
 type Palette = keyof typeof palettes;
-type Palette = keyof typeof palettes;
 
 function getProfile(guildId: string): Profile {
   return db.get<Profile>(
@@ -256,7 +255,7 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
       if (action === "apply") {
         const nextName = name;
         if (Array.from(nextName).length > 32) {
-          await sendError(interaction, "Nickname too long", "This typeface and effect exceed Discord's 32-character server nickname limit. Set a shorter nickname first.");
+          await sendError(interaction, "Nickname too long", "Discord server nicknames must be 32 characters or fewer. Set a shorter nickname first.");
           return;
         }
         const primaryColor = colorOf(p);
@@ -273,7 +272,7 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
         });
         if (!p.base_nickname) p.base_nickname = name;
         saveProfile(guildId, p);
-        await interaction.update({ embeds: [new EmbedBuilder().setColor(colorOf(p)).setTitle("Style applied").setDescription("Era Manager's server nickname is now:\n\n# " + nextName).setFooter({ text: "Only this server's bot profile was changed." })], components: [] });
+        await interaction.update({ embeds: [new EmbedBuilder().setColor(colorOf(p)).setTitle("Style applied").setDescription("Discord display-name style applied to:\n\n**" + nextName + "**\n\nFont: **" + p.typeface + "** · Effect: **" + p.effect).setFooter({ text: "Only this server's bot profile was changed." })], components: [] });
       }
     }
 
