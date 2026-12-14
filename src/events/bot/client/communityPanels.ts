@@ -46,7 +46,7 @@ async function publishPanel(client: NexaClient, key: string, channelId: string, 
   const recent = await textChannel.messages.fetch({ limit: 100 });
   const matching = [...recent.values()]
     .filter((message) => message.author.id === client.user?.id
-      && message.components.some((row) => row.components.some((component: any) => component.customId === buttonId)))
+      && message.components.some((row) => "components" in row && row.components.some((component) => "customId" in component && component.customId === buttonId)))
     .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
   const existing = savedMessage ?? matching[0] ?? null;
   // Keep one canonical panel for this feature and clean up older duplicates.
