@@ -9,14 +9,23 @@ exports.default = registerCustomizeInteractions;
 const discord_js_1 = require("discord.js");
 const db_1 = require("../../../storage/db.js");
 const typefaces = {
-    Sakura: "𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏",
-    Rounded: "𝖠𝖡𝖢𝖣𝖤𝖥𝖦𝖧𝖨𝖩𝖪𝖫𝖬𝖭𝖮𝖯𝖰𝖱𝖲𝖳𝖴𝖵𝖶𝖷𝖸𝖹𝖺𝖻𝖼𝖽𝖾𝖿𝗀𝗁𝗂𝗃𝗄𝗅𝗆𝗇𝗈𝗉𝗊𝗋𝗌𝗍𝗎𝗏𝗐𝗑𝗒𝗓",
-    Bold: "𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳",
-    Script: "𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃",
-    Monospace: "𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣",
-    DoubleStruck: "𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫",
+    Bangers: 1,
+    BioRhyme: 2,
+    Sakura: 3,
+    Rounded: 4,
+    Compagnon: 5,
+    Modern: 6,
+    Medieval: 7,
+    Pixel: 8,
+    Ribes: 9,
+    Sinistre: 10,
+    Default: 11,
+    ZillaSlab: 12,
 };
 const effects = ["Solid", "Gradient", "Neon", "Toon", "Pop", "Glow"];
+const effectIds = {
+    Solid: 1, Gradient: 2, Neon: 3, Toon: 4, Pop: 5, Glow: 6,
+};
 const palettes = {
     Lavender: 0xB57EDC, Ocean: 0x3498DB, Rose: 0xE84393,
     Emerald: 0x2ECC71, Sunset: 0xF39C12, Midnight: 0x5865F2,
@@ -35,24 +44,10 @@ function colorOf(p) {
         return Number.parseInt(p.custom_color.slice(1), 16);
     return palettes[p.palette] ?? palettes.Lavender;
 }
-function stylize(value, typeface) {
-    const plain = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-    const mapped = Array.from(typefaces[typeface]);
-    const lookup = new Map(Array.from(plain).map((character, index) => [character, mapped[index]]));
-    return Array.from(value, (character) => lookup.get(character) ?? character).join("");
-}
-function decorate(value, effect) {
-    switch (effect) {
-        case "Gradient": return "✦ " + value + " ✦";
-        case "Neon": return "『" + value + "』";
-        case "Toon": return "★ " + value + " ★";
-        case "Pop": return "✿ " + value + " ✿";
-        case "Glow": return "✨ " + value + " ✨";
-        default: return value;
-    }
-}
-function styledName(value, p) {
-    return decorate(stylize(value, p.typeface), p.effect);
+function styledName(value, _p) {
+    // Discord renders the selected font/effect from the guild-member style fields.
+    // Keep the nickname plain; Unicode substitutions are not actual display-name styles.
+    return value;
 }
 function stylePanel(p, baseName) {
     const preview = styledName(baseName, p);
@@ -61,7 +56,7 @@ function stylePanel(p, baseName) {
         .setAuthor({ name: "Era Manager • Style My Name" })
         .setTitle("Name style preview")
         .setDescription("Preview for Era Manager in this server:\n\n# " + preview + "\n\n**Typeface:** " + p.typeface + "\n**Effect:** " + p.effect + "\n**Colors:** " + (p.custom_color ?? p.palette))
-        .addFields({ name: "Color and effect note", value: "Discord applies the selected typeface and decoration to the bot's server nickname. The palette colors this preview panel; Discord does not provide a separate colored-name or glow setting for bot nicknames." })
+        .addFields({ name: "Color and effect note", value: "Discord renders the selected font, color and visual effect on the bot's server display name. These settings are server-specific. This uses undocumented Discord API fields and may change without notice." })
         .setFooter({ text: "Only this server's Era Manager profile is affected." });
 }
 function styleComponents() {
@@ -168,7 +163,12 @@ function registerCustomizeInteractions(client) {
                 return;
             }
             if (action === "reset") {
-                await editBotProfile(client, guildId, { avatar: null, banner: null, bio: null, nick: null });
+                await editBotProfile(client, guildId, {
+                    avatar: null, banner: null, bio: null, nick: null,
+                    display_name_font_id: null,
+                    display_name_effect_id: null,
+                    display_name_colors: null,
+                });
                 db_1.db.run("DELETE FROM customize_bot_profiles WHERE guild_id = ?", [guildId]);
                 await interaction.reply({ embeds: [new discord_js_1.EmbedBuilder().setColor(0x2ECC71).setTitle("Profile reset").setDescription("Era Manager's avatar, banner, nickname and server bio were reset for this server.")], ephemeral: true });
                 return;
@@ -217,7 +217,12 @@ function registerCustomizeInteractions(client) {
                 p.palette = "Lavender";
                 p.custom_color = null;
                 const restoredName = p.base_nickname ?? name;
-                await editBotProfile(client, guildId, { nick: restoredName });
+                await editBotProfile(client, guildId, {
+                    nick: restoredName,
+                    display_name_font_id: null,
+                    display_name_effect_id: null,
+                    display_name_colors: null,
+                });
                 p.base_nickname = restoredName;
                 saveProfile(guildId, p);
                 await interaction.update({ embeds: [stylePanel(p, restoredName)], components: styleComponents() });
@@ -228,16 +233,27 @@ function registerCustomizeInteractions(client) {
                 return;
             }
             if (action === "apply") {
-                const nextName = styledName(name, p);
+                const nextName = name;
                 if (Array.from(nextName).length > 32) {
-                    await sendError(interaction, "Nickname too long", "This typeface and effect exceed Discord's 32-character server nickname limit. Set a shorter nickname first.");
+                    await sendError(interaction, "Nickname too long", "Discord server nicknames must be 32 characters or fewer. Set a shorter nickname first.");
                     return;
                 }
-                await editBotProfile(client, guildId, { nick: nextName });
+                const primaryColor = colorOf(p);
+                const colors = p.effect === "Gradient"
+                    ? [primaryColor, 0xFFFFFF]
+                    : p.effect === "Glow"
+                        ? [primaryColor, 0x5865F2]
+                        : [primaryColor];
+                await editBotProfile(client, guildId, {
+                    nick: name,
+                    display_name_font_id: typefaces[p.typeface],
+                    display_name_effect_id: effectIds[p.effect],
+                    display_name_colors: colors,
+                });
                 if (!p.base_nickname)
                     p.base_nickname = name;
                 saveProfile(guildId, p);
-                await interaction.update({ embeds: [new discord_js_1.EmbedBuilder().setColor(colorOf(p)).setTitle("Style applied").setDescription("Era Manager's server nickname is now:\n\n# " + nextName).setFooter({ text: "Only this server's bot profile was changed." })], components: [] });
+                await interaction.update({ embeds: [new discord_js_1.EmbedBuilder().setColor(colorOf(p)).setTitle("Style applied").setDescription("Discord display-name style applied to:\n\n**" + nextName + "**\n\nFont: **" + p.typeface + "** · Effect: **" + p.effect).setFooter({ text: "Only this server's bot profile was changed." })], components: [] });
             }
         }
         if (interaction.isModalSubmit() && interaction.customId.startsWith("era_modal:")) {
