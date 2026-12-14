@@ -86,7 +86,7 @@ function createAdapter(): SqliteAdapter {
 const sqlite = createAdapter();
 
 sqlite.exec(`
-  CREATE TABLE IF NOT EXISTS playlists (
+  CREATE TABLE IF NOT EXISTS guild_prefixes (\n    guild_id TEXT PRIMARY KEY,\n    prefix TEXT NOT NULL\n  );\n\n  CREATE TABLE IF NOT EXISTS playlists (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     owner_id TEXT NOT NULL,
     name_key TEXT NOT NULL,
