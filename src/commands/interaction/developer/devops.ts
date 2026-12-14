@@ -107,7 +107,8 @@ const command: SlashCommand = {
     }
 
     if (action === "announce") {
-      const channel = interaction.options.getChannel("channel");
+      const selectedChannel = interaction.options.getChannel("channel");
+      const channel = selectedChannel ? await guild.channels.fetch(selectedChannel.id) : null;
       if (!reason || !channel || channel.type !== ChannelType.GuildText) {
         await interaction.reply(panelReply({
           ephemeral: true,
