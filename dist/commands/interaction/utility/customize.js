@@ -10,7 +10,6 @@ const command = {
     description: "Open Era Manager's server profile studio.",
     aliases: ["customise", "botprofile"],
     category: "utility",
-    prefixcmd: false,
     premiumOnly: true,
     async run(client, interaction) {
         if (!interaction.guild) {
@@ -18,6 +17,7 @@ const command = {
             return;
         }
         const guild = interaction.guild;
+        await interaction.deferReply({ ephemeral: true });
         const me = guild.members.me ?? await guild.members.fetch(client.user.id);
         const avatar = me.displayAvatarURL({ size: 512 });
         const banner = me.bannerURL({ size: 1024 });
@@ -48,13 +48,12 @@ const command = {
             "**Profile**\n" +
             "About Me  ·  View Profile  ·  Reset Profile\n\n" +
             "Changes are saved separately for each server. Discord controls which profile effects are available to bots; unsupported effects are shown as visual previews rather than falsely applied.");
-        const identityRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:avatar").setLabel("Avatar").setEmoji("🖼️").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:banner").setLabel("Banner").setEmoji("🌄").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:nickname").setLabel("Nickname").setEmoji("✏️").setStyle(discord_js_1.ButtonStyle.Secondary));
-        const styleRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:style").setLabel("Style My Name").setEmoji("✨").setStyle(discord_js_1.ButtonStyle.Primary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:bio").setLabel("About Me").setEmoji("💬").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:view").setLabel("Preview Profile").setEmoji("👁️").setStyle(discord_js_1.ButtonStyle.Secondary));
-        const manageRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:reset").setLabel("Reset Server Profile").setEmoji("↩️").setStyle(discord_js_1.ButtonStyle.Danger));
-        await interaction.reply({
+        const identityRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:avatar:" + interaction.user.id).setLabel("Avatar").setEmoji("🖼️").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:banner:" + interaction.user.id).setLabel("Banner").setEmoji("🌄").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:nickname:" + interaction.user.id).setLabel("Nickname").setEmoji("✏️").setStyle(discord_js_1.ButtonStyle.Secondary));
+        const styleRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:style:" + interaction.user.id).setLabel("Style My Name").setEmoji("✨").setStyle(discord_js_1.ButtonStyle.Primary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:bio:" + interaction.user.id).setLabel("About Me").setEmoji("💬").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_customize:view:" + interaction.user.id).setLabel("Preview Profile").setEmoji("👁️").setStyle(discord_js_1.ButtonStyle.Secondary));
+        const manageRow = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_customize:reset:" + interaction.user.id).setLabel("Reset Server Profile").setEmoji("↩️").setStyle(discord_js_1.ButtonStyle.Danger));
+        await interaction.editReply({
             embeds: [profile, controls],
             components: [identityRow, styleRow, manageRow],
-            ephemeral: true,
         });
     },
 };

@@ -59,14 +59,14 @@ function stylePanel(p, baseName) {
         .addFields({ name: "Color and effect note", value: "Discord renders the selected font, color and visual effect on the bot's server display name. These settings are server-specific. This uses undocumented Discord API fields and may change without notice." })
         .setFooter({ text: "Only this server's Era Manager profile is affected." });
 }
-function styleComponents() {
-    const typefaceMenu = new discord_js_1.StringSelectMenuBuilder().setCustomId("era_style:typeface").setPlaceholder("Choose a typeface")
+function styleComponents(ownerId) {
+    const typefaceMenu = new discord_js_1.StringSelectMenuBuilder().setCustomId("era_style:typeface:" + ownerId).setPlaceholder("Choose a typeface")
         .addOptions(Object.keys(typefaces).map((name) => new discord_js_1.StringSelectMenuOptionBuilder().setLabel(name).setValue(name)));
-    const effectMenu = new discord_js_1.StringSelectMenuBuilder().setCustomId("era_style:effect").setPlaceholder("Choose an effect")
+    const effectMenu = new discord_js_1.StringSelectMenuBuilder().setCustomId("era_style:effect:" + ownerId).setPlaceholder("Choose an effect")
         .addOptions(effects.map((name) => new discord_js_1.StringSelectMenuOptionBuilder().setLabel(name).setValue(name)));
-    const paletteMenu = new discord_js_1.StringSelectMenuBuilder().setCustomId("era_style:palette").setPlaceholder("Choose colors")
+    const paletteMenu = new discord_js_1.StringSelectMenuBuilder().setCustomId("era_style:palette:" + ownerId).setPlaceholder("Choose colors")
         .addOptions(Object.keys(palettes).map((name) => new discord_js_1.StringSelectMenuOptionBuilder().setLabel(name).setValue(name)));
-    const actions = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_style:preview").setLabel("Preview").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_style:apply").setLabel("Apply Style").setStyle(discord_js_1.ButtonStyle.Success), new discord_js_1.ButtonBuilder().setCustomId("era_style:custom").setLabel("Custom Color").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_style:surprise").setLabel("Surprise Me").setStyle(discord_js_1.ButtonStyle.Primary), new discord_js_1.ButtonBuilder().setCustomId("era_style:reset").setLabel("Reset").setStyle(discord_js_1.ButtonStyle.Danger));
+    const actions = new discord_js_1.ActionRowBuilder().addComponents(new discord_js_1.ButtonBuilder().setCustomId("era_style:preview:" + ownerId).setLabel("Preview").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_style:apply:" + ownerId).setLabel("Apply Style").setStyle(discord_js_1.ButtonStyle.Success), new discord_js_1.ButtonBuilder().setCustomId("era_style:custom:" + ownerId).setLabel("Custom Color").setStyle(discord_js_1.ButtonStyle.Secondary), new discord_js_1.ButtonBuilder().setCustomId("era_style:surprise:" + ownerId).setLabel("Surprise Me").setStyle(discord_js_1.ButtonStyle.Primary), new discord_js_1.ButtonBuilder().setCustomId("era_style:reset:" + ownerId).setLabel("Reset").setStyle(discord_js_1.ButtonStyle.Danger));
     return [
         new discord_js_1.ActionRowBuilder().addComponents(typefaceMenu),
         new discord_js_1.ActionRowBuilder().addComponents(effectMenu),
@@ -74,8 +74,8 @@ function styleComponents() {
         actions,
     ];
 }
-function makeModal(customId, title, label, placeholder, maxLength) {
-    const result = new discord_js_1.ModalBuilder().setCustomId(customId).setTitle(title);
+function makeModal(customId, title, label, placeholder, maxLength, ownerId) {
+    const result = new discord_js_1.ModalBuilder().setCustomId(customId + ":" + ownerId).setTitle(title);
     const input = new discord_js_1.TextInputBuilder().setCustomId("value").setLabel(label)
         .setStyle(discord_js_1.TextInputStyle.Short).setRequired(true).setMaxLength(maxLength).setPlaceholder(placeholder);
     result.addComponents(new discord_js_1.ActionRowBuilder().addComponents(input));
@@ -127,17 +127,21 @@ function registerCustomizeInteractions(client) {
             return currentProfile().base_nickname ?? me.nickname ?? me.user.username;
         };
         if (interaction.isButton() && interaction.customId.startsWith("era_customize:")) {
-            const action = interaction.customId.split(":")[1];
+            const [, action, ownerId] = interaction.customId.split(":");
+            if (ownerId && ownerId !== interaction.user.id) {
+                await interaction.reply({ content: "Only the person who opened this profile studio can use these controls.", ephemeral: true });
+                return;
+            }
             if (action === "avatar" || action === "banner") {
-                await interaction.showModal(makeModal("era_modal:" + action, action === "avatar" ? "Set Server Avatar" : "Set Server Banner", "Discord image attachment URL", "Upload an image in chat and paste its Discord attachment link", 400));
+                await interaction.showModal(makeModal("era_modal:" + action, action === "avatar" ? "Set Server Avatar" : "Set Server Banner", "Discord image attachment URL", "Upload an image in chat and paste its Discord attachment link", 400, interaction.user.id));
                 return;
             }
             if (action === "nickname") {
-                await interaction.showModal(makeModal("era_modal:nickname", "Set Bot Nickname", "Nickname (1–32 characters)", "Era Manager", 32));
+                await interaction.showModal(makeModal("era_modal:nickname", "Set Bot Nickname", "Nickname (1–32 characters)", "Era Manager", 32, interaction.user.id));
                 return;
             }
             if (action === "bio") {
-                const bioModal = new discord_js_1.ModalBuilder().setCustomId("era_modal:bio").setTitle("Set Server About Me");
+                const bioModal = new discord_js_1.ModalBuilder().setCustomId("era_modal:bio:" + interaction.user.id).setTitle("Set Server About Me");
                 const input = new discord_js_1.TextInputBuilder().setCustomId("value").setLabel("Bot bio (up to 190 characters)")
                     .setStyle(discord_js_1.TextInputStyle.Paragraph).setRequired(false).setMaxLength(190)
                     .setPlaceholder("A short description of Era Manager in this server");
@@ -147,7 +151,7 @@ function registerCustomizeInteractions(client) {
             }
             if (action === "style") {
                 const p = currentProfile();
-                await interaction.reply({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(), ephemeral: true });
+                await interaction.reply({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(interaction.user.id), ephemeral: true });
                 return;
             }
             if (action === "view") {
@@ -175,7 +179,11 @@ function registerCustomizeInteractions(client) {
             }
         }
         if (interaction.isStringSelectMenu() && interaction.customId.startsWith("era_style:")) {
-            const field = interaction.customId.split(":")[1];
+            const [, field, ownerId] = interaction.customId.split(":");
+            if (ownerId && ownerId !== interaction.user.id) {
+                await interaction.reply({ content: "Only the person who opened this profile studio can use these controls.", ephemeral: true });
+                return;
+            }
             const p = currentProfile();
             const selected = interaction.values[0];
             if (field === "typeface" && selected in typefaces)
@@ -189,15 +197,19 @@ function registerCustomizeInteractions(client) {
             else
                 return;
             saveProfile(guildId, p);
-            await interaction.update({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents() });
+            await interaction.update({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(interaction.user.id) });
             return;
         }
         if (interaction.isButton() && interaction.customId.startsWith("era_style:")) {
-            const action = interaction.customId.split(":")[1];
+            const [, action, ownerId] = interaction.customId.split(":");
+            if (ownerId && ownerId !== interaction.user.id) {
+                await interaction.reply({ content: "Only the person who opened this profile studio can use these controls.", ephemeral: true });
+                return;
+            }
             const p = currentProfile();
             const name = await getBaseName();
             if (action === "custom") {
-                await interaction.showModal(makeModal("era_modal:color", "Custom Color", "Six-digit hex color", "#B57EDC", 7));
+                await interaction.showModal(makeModal("era_modal:color", "Custom Color", "Six-digit hex color", "#B57EDC", 7, interaction.user.id));
                 return;
             }
             if (action === "surprise") {
@@ -208,7 +220,7 @@ function registerCustomizeInteractions(client) {
                 p.palette = paletteNames[Math.floor(Math.random() * paletteNames.length)];
                 p.custom_color = null;
                 saveProfile(guildId, p);
-                await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents() });
+                await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents(interaction.user.id) });
                 return;
             }
             if (action === "reset") {
@@ -225,11 +237,11 @@ function registerCustomizeInteractions(client) {
                 });
                 p.base_nickname = restoredName;
                 saveProfile(guildId, p);
-                await interaction.update({ embeds: [stylePanel(p, restoredName)], components: styleComponents() });
+                await interaction.update({ embeds: [stylePanel(p, restoredName)], components: styleComponents(interaction.user.id) });
                 return;
             }
             if (action === "preview") {
-                await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents() });
+                await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents(interaction.user.id) });
                 return;
             }
             if (action === "apply") {
@@ -257,7 +269,11 @@ function registerCustomizeInteractions(client) {
             }
         }
         if (interaction.isModalSubmit() && interaction.customId.startsWith("era_modal:")) {
-            const action = interaction.customId.split(":")[1];
+            const [, action, ownerId] = interaction.customId.split(":");
+            if (ownerId && ownerId !== interaction.user.id) {
+                await interaction.reply({ content: "Only the person who opened this profile studio can submit these changes.", ephemeral: true });
+                return;
+            }
             const value = interaction.fields.getTextInputValue("value").trim();
             const p = currentProfile();
             if (action === "nickname") {
@@ -289,7 +305,7 @@ function registerCustomizeInteractions(client) {
                 }
                 p.custom_color = value.toUpperCase();
                 saveProfile(guildId, p);
-                await interaction.reply({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(), ephemeral: true });
+                await interaction.reply({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(interaction.user.id), ephemeral: true });
                 return;
             }
             if (action === "avatar" || action === "banner") {

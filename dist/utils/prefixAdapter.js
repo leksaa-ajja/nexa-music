@@ -14,7 +14,8 @@ exports.createPrefixAdapter = createPrefixAdapter;
 const discord_js_1 = require("discord.js");
 const discord_1 = require("./discord.js");
 function sanitizeMessageOptions(options) {
-    const sanitized = { ...options };
+    const { ephemeral: _ephemeral, ...messageOptions } = options;
+    const sanitized = { ...messageOptions };
     if (typeof sanitized.flags === "number") {
         sanitized.flags &= ~discord_js_1.MessageFlags.Ephemeral;
     }
@@ -26,19 +27,21 @@ function parseOptionValues(command, args) {
     let cursor = 0;
     for (let index = 0; index < options.length; index += 1) {
         const option = options[index];
-        const raw = index === options.length - 1 ? args.slice(cursor).join(" ") : args[cursor];
+        const consumesRest = index === options.length - 1 && option.type === 3;
+        const raw = consumesRest ? args.slice(cursor).join(" ") : args[cursor];
         if (!raw) {
             values.set(option.name, undefined);
-            cursor += 1;
             continue;
         }
-        if (option.type === 10 || option.type === 4) {
+        if (option.type === 10 || option.type === 4)
             values.set(option.name, Number(raw));
+        else if (option.type === 5) {
+            const normalized = raw.toLowerCase();
+            values.set(option.name, ["true", "yes", "on", "1"].includes(normalized) ? true : ["false", "no", "off", "0"].includes(normalized) ? false : undefined);
         }
-        else {
+        else
             values.set(option.name, raw);
-        }
-        cursor += 1;
+        cursor += consumesRest ? args.length - cursor : 1;
     }
     return values;
 }
@@ -90,9 +93,15 @@ function createMessageInteraction(command, message, args) {
                     return null;
                 const userId = extractUserIdFromMention(value);
                 if (userId)
-                    return message.guild?.members.cache.get(userId)?.user ?? null;
+                    return message.mentions.users.get(userId) ?? message.guild?.members.cache.get(userId)?.user ?? message.client.users.cache.get(userId) ?? null;
                 const member = message.guild?.members.cache.find((m) => m.user.username.toLowerCase() === value.toLowerCase() || m.displayName.toLowerCase() === value.toLowerCase());
                 return member?.user ?? null;
+            },
+            getBoolean(name, required) {
+                const value = parsed.get(name);
+                if (value === undefined && required)
+                    throw new Error("Missing required option: " + name);
+                return typeof value === "boolean" ? value : null;
             },
         },
         inGuild() {

@@ -159,13 +159,13 @@ function registerInteractionCreate(client) {
             if (benefit !== "no_prefix" && benefit !== "special")
                 return;
             const accessType = benefit;
+            await interaction.deferReply({ ephemeral: true });
             try {
                 const supportGuild = await client.guilds.fetch("1575257969854119936");
                 await supportGuild.members.fetch(interaction.user.id);
             }
             catch {
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Era ! / Access",
                         title: "Support server membership required",
@@ -176,8 +176,7 @@ function registerInteractionCreate(client) {
             }
             const existing = (0, access_1.getAccess)(interaction.user.id, accessType);
             if (existing) {
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Era ! / Access",
                         title: "Access already active",
@@ -188,8 +187,7 @@ function registerInteractionCreate(client) {
             }
             const result = (0, access_1.claimAccess)(interaction.user.id, accessType);
             if (result.status === "active") {
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Era Manager / Access",
                         title: "Already claimed",
@@ -218,8 +216,7 @@ function registerInteractionCreate(client) {
                         ],
                     },
                 }));
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Era ! / Access",
                         title: "Access unlocked",
@@ -228,8 +225,7 @@ function registerInteractionCreate(client) {
                 }));
             }
             catch {
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Era ! / Access",
                         title: "Access activated — DM unavailable",
@@ -240,12 +236,12 @@ function registerInteractionCreate(client) {
             return;
         }
         if (interaction.isButton() && interaction.customId.startsWith("player_")) {
+            await interaction.deferReply({ ephemeral: true });
             const member = interaction.member;
             const guild = interaction.guild;
             const player = (0, commands_1.getActivePlayer)(client, interaction.guildId);
             if (!player) {
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Playback",
                         title: "No active player",
@@ -257,8 +253,7 @@ function registerInteractionCreate(client) {
             const memberChannelId = member.voice.channelId;
             const botChannelId = guild.members.me?.voice.channelId ?? null;
             if (!memberChannelId || (botChannelId && memberChannelId !== botChannelId)) {
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Voice required",
                         title: "Wrong voice channel",
@@ -269,8 +264,7 @@ function registerInteractionCreate(client) {
             }
             if (interaction.customId === "player_toggle_pause") {
                 if (!(0, commands_1.hasCurrentTrack)(player)) {
-                    await interaction.reply((0, discord_1.panelReply)({
-                        ephemeral: true,
+                    await interaction.editReply((0, discord_1.panelEdit)({
                         panel: {
                             eyebrow: "Playback",
                             title: "Nothing is playing",
@@ -280,8 +274,7 @@ function registerInteractionCreate(client) {
                     return;
                 }
                 await player.pause(!player.paused);
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Playback",
                         title: player.paused ? "Playback paused" : "Playback resumed",
@@ -292,8 +285,7 @@ function registerInteractionCreate(client) {
             }
             if (interaction.customId === "player_skip") {
                 if (!(0, commands_1.hasCurrentTrack)(player)) {
-                    await interaction.reply((0, discord_1.panelReply)({
-                        ephemeral: true,
+                    await interaction.editReply((0, discord_1.panelEdit)({
                         panel: {
                             eyebrow: "Playback",
                             title: "Nothing is playing",
@@ -304,8 +296,7 @@ function registerInteractionCreate(client) {
                 }
                 const skippedTitle = player.current?.info.title ?? "current track";
                 await player.stop();
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Playback",
                         title: "Track skipped",
@@ -317,8 +308,7 @@ function registerInteractionCreate(client) {
             if (interaction.customId === "player_stop") {
                 player.queue.clear();
                 await player.destroy();
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Playback",
                         title: "Playback stopped",
@@ -331,8 +321,7 @@ function registerInteractionCreate(client) {
                 const lines = player.queue.length > 0
                     ? player.queue.slice(0, 10).map((track, index) => `${index + 1}. ${track.info.title} - ${track.info.author}`)
                     : ["No tracks are waiting in the queue."];
-                await interaction.reply((0, discord_1.panelReply)({
-                    ephemeral: true,
+                await interaction.editReply((0, discord_1.panelEdit)({
                     panel: {
                         eyebrow: "Queue",
                         title: "Current Queue",
@@ -406,6 +395,10 @@ function registerInteractionCreate(client) {
                     return;
                 }
             }
+            if (command.inVoice && !memberChannelId) {
+                await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Voice required", title: "Join a voice channel", description: "You must be in a voice channel before using this command." } }));
+                return;
+            }
             if (command.category === "music") {
                 const me = guild.members.me;
                 const voicePermissions = member.voice.channel && me ? member.voice.channel.permissionsFor(me) : null;
@@ -431,10 +424,6 @@ function registerInteractionCreate(client) {
                     }));
                     return;
                 }
-            }
-            if (command.inVoice && !memberChannelId) {
-                await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Voice required", title: "Join a voice channel", description: "You must be in a voice channel before using this command." } }));
-                return;
             }
             if (command.sameVoice && botChannelId && memberChannelId !== botChannelId) {
                 await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { eyebrow: "Voice required", title: "Wrong voice channel", description: "You must join the same voice channel as the bot." } }));

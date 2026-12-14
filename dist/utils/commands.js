@@ -82,7 +82,15 @@ function ensureMessageContent(message, prefix, noPrefixEnabled = false) {
     const hasPrefix = message.content.startsWith(prefix);
     if (!hasPrefix && !noPrefixEnabled)
         return null;
-    const args = (hasPrefix ? message.content.slice(prefix.length) : message.content).trim().split(/ +/g).filter(Boolean);
+    const input = (hasPrefix ? message.content.slice(prefix.length) : message.content).trim();
+    if (!input)
+        return null;
+    const args = [];
+    const tokenPattern = /"([^"]*)"|'([^']*)'|(\S+)/g;
+    let match;
+    while ((match = tokenPattern.exec(input)) !== null) {
+        args.push(match[1] ?? match[2] ?? match[3]);
+    }
     return args.length > 0 ? args : null;
 }
 //# sourceMappingURL=commands.js.map
