@@ -157,6 +157,12 @@ sqlite.exec(`
     closed_at INTEGER
   );
 
+  CREATE TABLE IF NOT EXISTS community_panels (
+    panel_key TEXT PRIMARY KEY,
+    channel_id TEXT NOT NULL,
+    message_id TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS ticket_panel (
     panel_key TEXT PRIMARY KEY,
     channel_id TEXT NOT NULL,
