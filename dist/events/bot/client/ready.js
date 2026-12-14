@@ -44,21 +44,31 @@ async function publishClaimPanel(client) {
     };
     const panel = (0, discord_1.panelMessage)({ panel: panelOptions, components: claimComponents() });
     const saved = db_1.db.get("SELECT channel_id, message_id FROM access_panel WHERE panel_key = ?", ["main"]);
-    const existing = saved?.channel_id === CLAIM_CHANNEL_ID
+    // Recover the panel from Discord history if the database was reset or the
+    // saved message was deleted. Keep one canonical panel and remove old copies.
+    const savedMessage = saved?.channel_id === CLAIM_CHANNEL_ID
         ? await textChannel.messages.fetch(saved.message_id).catch(() => null)
         : null;
+    const recent = await textChannel.messages.fetch({ limit: 100 });
+    const matching = [...recent.values()]
+        .filter((message) => message.author.id === client.user?.id
+        && message.components.some((row) => "components" in row && row.components.some((component) => "customId" in component &&
+            (component.customId === "era_claim:no_prefix" || component.customId === "era_claim:special"))))
+        .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
+    const existing = savedMessage ?? matching[0] ?? null;
+    await Promise.all(matching.filter((message) => message.id !== existing?.id)
+        .map((message) => message.delete().catch(() => null)));
     if (existing) {
         await existing.edit((0, discord_1.panelEdit)({ panel: panelOptions, components: claimComponents() }));
-        (0, logger_1.log)("success", "access", "Updated the existing Era ! claim panel");
+        (0, logger_1.log)("success", "access", "Updated the single existing claim panel");
     }
     else {
         const sent = await textChannel.send(panel);
-        (0, logger_1.log)("success", "access", "Published the Era ! claim panel");
+        (0, logger_1.log)("success", "access", "Published the claim panel");
         db_1.db.run("INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id", ["main", CLAIM_CHANNEL_ID, sent.id]);
+        return;
     }
-    if (existing) {
-        db_1.db.run("INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id", ["main", CLAIM_CHANNEL_ID, existing.id]);
-    }
+    db_1.db.run("INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id", ["main", CLAIM_CHANNEL_ID, existing.id]);
 }
 function registerReady(client) {
     client.on(discord_js_1.Events.ClientReady, async (readyClient) => {

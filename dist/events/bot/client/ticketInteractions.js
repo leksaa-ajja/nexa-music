@@ -74,9 +74,18 @@ function registerTicketInteractions(client) {
             return;
         }
         const saved = db_1.db.get("SELECT channel_id, message_id FROM ticket_panel WHERE panel_key = ?", ["main"]);
-        const existing = saved?.channel_id === SUPPORT_CHANNEL_ID
+        const savedMessage = saved?.channel_id === SUPPORT_CHANNEL_ID
             ? await channel.messages.fetch(saved.message_id).catch(() => null)
             : null;
+        const recent = await channel.messages.fetch({ limit: 100 });
+        const matching = [...recent.values()]
+            .filter((message) => message.author.id === client.user?.id
+            && message.components.some((row) => "components" in row && row.components.some((component) => "customId" in component && component.customId === "era_ticket:create")))
+            .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
+        const existing = savedMessage ?? matching[0] ?? null;
+        // Remove old copies so the channel has exactly one active ticket panel.
+        await Promise.all(matching.filter((message) => message.id !== existing?.id)
+            .map((message) => message.delete().catch(() => null)));
         const options = {
             panel: {
                 title: "Support Center",

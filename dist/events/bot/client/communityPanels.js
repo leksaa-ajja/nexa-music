@@ -27,7 +27,18 @@ async function publishPanel(client, key, channelId, title, description, buttonId
         components,
     };
     const saved = db_1.db.get("SELECT channel_id, message_id FROM community_panels WHERE panel_key = ?", [key]);
-    const existing = saved?.channel_id === channelId ? await textChannel.messages.fetch(saved.message_id).catch(() => null) : null;
+    const savedMessage = saved?.channel_id === channelId
+        ? await textChannel.messages.fetch(saved.message_id).catch(() => null)
+        : null;
+    const recent = await textChannel.messages.fetch({ limit: 100 });
+    const matching = [...recent.values()]
+        .filter((message) => message.author.id === client.user?.id
+        && message.components.some((row) => "components" in row && row.components.some((component) => "customId" in component && component.customId === buttonId)))
+        .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
+    const existing = savedMessage ?? matching[0] ?? null;
+    // Keep one canonical panel for this feature and clean up older duplicates.
+    await Promise.all(matching.filter((message) => message.id !== existing?.id)
+        .map((message) => message.delete().catch(() => null)));
     if (existing) {
         await existing.edit((0, discord_1.panelEdit)(panel));
         db_1.db.run("UPDATE community_panels SET channel_id = ?, message_id = ? WHERE panel_key = ?", [channelId, existing.id, key]);
