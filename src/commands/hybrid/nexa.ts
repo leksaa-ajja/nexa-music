@@ -1,5 +1,5 @@
 /**
- * Project: Nexa Music
+ * Project: Era Manager
  * Author: KoDdy, Razi
  * Organization: Infinity
  *
@@ -13,22 +13,22 @@ import { panelReply } from "@/utils/discord";
 import type { SlashCommand } from "@/types";
 
 const command: SlashCommand = {
-  name: "nexa",
-  description: "Hybrid command example for slash and prefix.",
+  name: "era",
+  description: "Show Era Manager bot information.",
   slashcmd: true,
   prefixcmd: true,
-  aliases: ["nx"],
+  aliases: ["em"],
 
   async run(_client, interaction) {
     await interaction.reply(panelReply({
       panel: {
-        eyebrow: "Nexa Music",
-        title: "Hybrid Command",
+        eyebrow: "Era Manager",
+        title: "Era Manager",
         lines: [
-          "This command works in both systems.",
-          "Slash: /nexa",
-          "Prefix: -nexa or -nx",
-          "Flags: slashcmd=true, prefixcmd=true",
+          "Era Manager music and server controls.",
+          "Slash: /era",
+          "Prefix: use your server prefix followed by era.",
+          "Powered by Riffy + Lavalink v4.",
         ],
       },
     }));
