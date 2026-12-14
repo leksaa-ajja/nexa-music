@@ -36,11 +36,29 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist/
-          if git diff --cached --quiet; then
-            echo "No compiled output changes."
-          else
+
+          # Rebuild from the latest main revision before publishing dist.
+          # This avoids pushing stale compiled files when source commits land
+          # while an earlier workflow is still running.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            bun run build
+            git add -f dist/
+
+            if git diff --cached --quiet; then
+              echo "Compiled output is already up to date."
+              exit 0
+            fi
+
             git commit -m "chore: update compiled dist"
-            git push
-          fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+
+            echo "Push raced with another main commit; retrying from latest main (attempt $attempt)."
+          done
+
+          echo "Could not publish compiled output after 3 attempts."
+          exit 1
           
