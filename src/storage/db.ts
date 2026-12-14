@@ -223,6 +223,23 @@ sqlite.exec(`
   CREATE INDEX IF NOT EXISTS era_ops_events_lookup
     ON era_ops_events (guild_id, created_at DESC);
 
+  CREATE TABLE IF NOT EXISTS era_community_triage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    record_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    details TEXT NOT NULL,
+    submitter_id TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    message_id TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    updated_by TEXT
+  );
+
+  CREATE INDEX IF NOT EXISTS era_community_triage_lookup
+    ON era_community_triage (guild_id, record_type, status, created_at DESC);
+
   CREATE TABLE IF NOT EXISTS era_security_config (
     guild_id TEXT PRIMARY KEY,
     enabled INTEGER NOT NULL DEFAULT 0,
