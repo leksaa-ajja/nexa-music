@@ -118,24 +118,36 @@ const command: SlashCommand = {
         "MentionEveryone",
         "ManageGuildExpressions",
       ] as const;
+      const everyoneRole = roles.find((role) => role.everyone);
+      const everyoneGrants = everyoneRole
+        ? riskyPermissions.filter((permission) => everyoneRole.permissions.has(permission))
+        : [];
       const elevated = [...roles.values()]
         .filter((role) => !role.managed && !role.everyone && riskyPermissions.some((permission) => role.permissions.has(permission)))
         .sort((a, b) => b.position - a.position)
         .slice(0, 20);
 
-      const lines = elevated.length
-        ? elevated.map((role) => {
-            const grants = riskyPermissions.filter((permission) => role.permissions.has(permission));
-            return "<@&" + role.id + "> — " + grants.map((permission) => "`" + permission + "`").join(", ") + (role.managed ? " (integration role)" : "");
-          })
-        : ["No non-managed roles with the selected elevated permissions were found."];
+      const lines = [
+        "**@everyone baseline**",
+        everyoneGrants.length
+          ? "Review recommended: @everyone grants " + everyoneGrants.map((permission) => "`" + permission + "`").join(", ")
+          : "No selected elevated permissions are granted to @everyone.",
+        "",
+        "**Elevated roles**",
+        ...(elevated.length
+          ? elevated.map((role) => {
+              const grants = riskyPermissions.filter((permission) => role.permissions.has(permission));
+              return "<@&" + role.id + "> — " + grants.map((permission) => "`" + permission + "`").join(", ");
+            })
+          : ["No non-managed roles with the selected elevated permissions were found."]),
+      ];
 
       await interaction.reply(panelReply({
         ephemeral: true,
         panel: {
           eyebrow: "ERA ! / SECURITY REVIEW",
           title: "Role Permission Audit",
-          description: "Read-only review of roles with elevated server permissions. This does not change roles or permissions.",
+          description: "Read-only review of @everyone and roles with elevated server permissions. This does not change roles or permissions.",
           lines,
         },
       }));
