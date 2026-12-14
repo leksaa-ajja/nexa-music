@@ -9,6 +9,34 @@ const db_1 = require("../../../storage/db.js");
 const discord_1 = require("../../../utils/discord.js");
 const DEVELOPMENT_GUILD_ID = process.env.DEVELOPMENT_GUILD_ID ?? "1575257969854119936";
 const STAFF_ROLE_ID = process.env.DEVELOPER_STAFF_ROLE_ID ?? process.env.MODERATOR_ROLE_ID ?? "";
+const STAFF_AUDIT_CHANNEL_ID = process.env.STAFF_AUDIT_CHANNEL_ID ?? "";
+async function sendStaffAudit(client, action, actorId, targetId, details) {
+    if (!STAFF_AUDIT_CHANNEL_ID)
+        return;
+    try {
+        const channel = await client.channels.fetch(STAFF_AUDIT_CHANNEL_ID);
+        if (!(0, discord_1.isSendableChannel)(channel))
+            return;
+        await channel.send({
+            ...(0, discord_1.panelMessage)({
+                panel: {
+                    eyebrow: "ERA ! / STAFF AUDIT",
+                    title: "Staff operation recorded",
+                    lines: [
+                        "Action: **" + action + "**",
+                        "Target: <@" + targetId + ">",
+                        "Performed by: <@" + actorId + ">",
+                        "Details: " + details,
+                    ],
+                },
+            }),
+            allowedMentions: { parse: [] },
+        });
+    }
+    catch (error) {
+        console.warn("[STAFF] Could not deliver audit entry:", error);
+    }
+}
 const command = {
     name: "staff",
     description: "Manage the Era ! development staff team and staff records.",
@@ -73,6 +101,7 @@ const command = {
                     return;
                 }
                 db_1.db.run("INSERT INTO era_staff_duty (guild_id, user_id, started_at, ended_at, started_by) VALUES (?, ?, ?, NULL, ?)", [guild.id, targetId, now, interaction.user.id]);
+                await sendStaffAudit(client, "duty-start", interaction.user.id, targetId, "Duty session started.");
                 await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Duty started", description: "<@" + targetId + "> is now marked as on duty." } }));
                 return;
             }
@@ -82,6 +111,7 @@ const command = {
             }
             const minutes = Math.max(0, Math.floor((now - open.started_at) / 60000));
             db_1.db.run("UPDATE era_staff_duty SET ended_at = ? WHERE id = ?", [now, open.id]);
+            await sendStaffAudit(client, "duty-end", interaction.user.id, targetId, "Duty session ended after " + minutes + " minutes.");
             await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: "Duty ended", description: "<@" + targetId + "> duty session closed. Duration: **" + minutes + " minutes**." } }));
             return;
         }
@@ -118,6 +148,7 @@ const command = {
             else
                 await target.roles.remove(role, "Era ! staff removal by " + interaction.user.id);
             db_1.db.run("INSERT INTO era_staff_records (guild_id, user_id, actor_id, record_type, details, created_at) VALUES (?, ?, ?, ?, ?, ?)", [guild.id, target.id, interaction.user.id, action, reason || (action === "add" ? "Added to staff team" : "Removed from staff team"), now]);
+            await sendStaffAudit(client, action, interaction.user.id, target.id, reason || (action === "add" ? "Staff role assigned." : "Staff role removed."));
             await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: { title: action === "add" ? "Staff member added" : "Staff member removed", description: "<@" + target.id + "> was successfully " + (action === "add" ? "added to" : "removed from") + " the development staff team." } }));
             return;
         }
@@ -127,6 +158,7 @@ const command = {
                 return;
             }
             db_1.db.run("INSERT INTO era_staff_records (guild_id, user_id, actor_id, record_type, details, created_at) VALUES (?, ?, ?, ?, ?, ?)", [guild.id, targetId, interaction.user.id, action, reason, now]);
+            await sendStaffAudit(client, action, interaction.user.id, targetId, action === "note" ? "A confidential staff note was recorded; note content is not copied to this channel." : "A staff strike was recorded.");
             await interaction.reply((0, discord_1.panelReply)({ ephemeral: true, panel: {
                     title: action === "strike" ? "Staff strike recorded" : "Private staff note saved",
                     description: "A " + action + " was saved for <@" + targetId + ">.",

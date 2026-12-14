@@ -45,7 +45,7 @@ function registerInteractionCreate(client) {
                         "**PERSISTENCE** — staff records and duty sessions are stored in SQLite",
                         "",
                         "Staff role assignment requires the configured role and correct Discord role hierarchy.",
-                        "Staff applications and a dedicated audit-log channel are not implemented yet.",
+                        "**AUDIT LOG** — set `STAFF_AUDIT_CHANNEL_ID` to receive staff action records; private note contents are never copied there.",
                     ],
                 },
                 security: {
