@@ -1,5 +1,5 @@
 /**
- * ERA MANAGER bug report command.
+ * Era ! bug report command.
  */
 import { ApplicationCommandOptionType, ChannelType } from "discord.js";
 import { panelMessage, panelReply } from "@/utils/discord";
@@ -9,7 +9,7 @@ const REPORT_CHANNEL_ID = "1575993081407344761";
 
 const command: SlashCommand = {
   name: "report",
-  description: "Submit a bug report to the Era Manager team.",
+  description: "Submit a bug report to the Era ! team.",
   category: "community",
   options: [
     { name: "title", description: "Short summary of the bug", type: ApplicationCommandOptionType.String, required: true, maxLength: 100 },
@@ -34,7 +34,7 @@ const command: SlashCommand = {
       ] } }),
       allowedMentions: { parse: [], users: [] },
     });
-    await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Report submitted", description: "Thanks for helping improve ERA MANAGER. Your bug report has been delivered to the team." } }));
+    await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Report submitted", description: "Thanks for helping improve Era !. Your bug report has been delivered to the team." } }));
   },
 };
 export default command;
