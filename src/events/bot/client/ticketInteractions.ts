@@ -13,12 +13,11 @@ import {
   PermissionFlagsBits,
   TextInputBuilder,
   TextInputStyle,
-  type GuildTextBasedChannel,
   type TextChannel,
 } from "discord.js";
 import type { NexaClient } from "@/types";
 import { db } from "@/storage/db";
-import { panelMessage, panelReply } from "@/utils/discord";
+import { panelEdit, panelMessage, panelReply } from "@/utils/discord";
 import { log } from "@/utils/logger";
 
 const SUPPORT_CHANNEL_ID = "1575993079855579257";
@@ -71,7 +70,7 @@ async function archiveAndDm(client: NexaClient, channel: TextChannel, ticket: Ti
   const transcript = await buildTranscript(channel);
   const archive = await client.channels.fetch(ARCHIVE_CHANNEL_ID).catch(() => null);
   if (archive?.isTextBased() && "send" in archive) {
-    await (archive as GuildTextBasedChannel).send({
+    await (archive as any).send({
       ...panelMessage({ panel: { title: "Ticket Transcript", lines: [
         "Ticket: #" + channel.name,
         "Creator: <@" + ticket.creator_id + ">",
@@ -112,7 +111,7 @@ export default function registerTicketInteractions(client: NexaClient): void {
       components: panelButtons(),
     };
     if (existing) {
-      await existing.edit({ ...panelMessage(options), components: panelMessage(options).components } as any);
+      await existing.edit(panelEdit(options));
       db.run("UPDATE ticket_panel SET channel_id = ?, message_id = ? WHERE panel_key = ?", [SUPPORT_CHANNEL_ID, existing.id, "main"]);
     } else {
       const sent = await channel.send(panelMessage(options));
@@ -146,7 +145,7 @@ export default function registerTicketInteractions(client: NexaClient): void {
           type: ChannelType.GuildText,
           topic: "ERA MANAGER support ticket · Creator " + interaction.user.id,
           permissionOverwrites: overwrites,
-        });
+        }) as TextChannel;
         db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
         await ticketChannel.send({
           ...panelMessage({ panel: { title: "Support Ticket", description: "Welcome <@" + interaction.user.id + ">. Describe your issue and include any useful context.", lines: ["A team member will respond as soon as possible.", "Use the controls below to close, reopen, manage members, or delete this ticket."] } }),
@@ -161,7 +160,7 @@ export default function registerTicketInteractions(client: NexaClient): void {
       return;
     }
 
-    if (interaction.isButton() && interaction.customId.startsWith("era_ticket:")) {
+    if (interaction.isButton() && interaction.customId.startsWith("era_ticket:") && !interaction.customId.startsWith("era_ticket:delete_confirm:") && interaction.customId !== "era_ticket:delete_cancel") {
       if (!interaction.inGuild() || !interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
       const action = interaction.customId.split(":")[1];
       const ticket = db.get<TicketRow>("SELECT * FROM tickets WHERE channel_id = ?", [interaction.channelId]);
