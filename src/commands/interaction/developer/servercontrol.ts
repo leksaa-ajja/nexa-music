@@ -118,7 +118,7 @@ const command: SlashCommand = {
         "MentionEveryone",
         "ManageGuildExpressions",
       ] as const;
-      const everyoneRole = roles.find((role) => role.everyone);
+      const everyoneRole = roles.find((role) => role.id === guild.id);
       const everyoneGrants = everyoneRole
         ? riskyPermissions.filter((permission) => everyoneRole.permissions.has(permission))
         : [];
