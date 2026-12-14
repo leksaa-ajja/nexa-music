@@ -147,6 +147,22 @@ sqlite.exec(`
   );
 `);
 
+
+  CREATE TABLE IF NOT EXISTS tickets (
+    channel_id TEXT PRIMARY KEY,
+    guild_id TEXT NOT NULL,
+    creator_id TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at INTEGER NOT NULL,
+    closed_at INTEGER
+  );
+
+  CREATE TABLE IF NOT EXISTS ticket_panel (
+    panel_key TEXT PRIMARY KEY,
+    channel_id TEXT NOT NULL,
+    message_id TEXT NOT NULL
+  );
+
 const guildSettingsColumns = sqlite.all<{ name: string }>("PRAGMA table_info(guild_settings)");
 const guildSettingsColumnNames = new Set(guildSettingsColumns.map((column) => column.name));
 
