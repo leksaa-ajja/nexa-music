@@ -43,7 +43,7 @@ const command = {
                     "• Server Management — server overview, invite intelligence, vanity status and role-permission audits",
                     "• Developer Operations — bot status and community-wide notices",
                     "• Community Management — reports, suggestions, triage queue and partnerships",
-                    "Use /community for the private submission overview, filtered queue and record lookup.",
+                    "Use /community for the private submission overview, filtered queue and record lookup. Use /communityadmin for partner and event records.",
                     "• Owner Controls — restricted maintenance and recovery tools",
                     "",
                     "**ACCESS**",

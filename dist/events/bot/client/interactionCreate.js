@@ -53,11 +53,10 @@ function registerInteractionCreate(client) {
                     title: "Anti-Nuke & Security",
                     description: "Protection controls for the configured development server.",
                     lines: [
-                        "**AVAILABLE: /antinuke** — enable/disable monitoring, set alert channel and threshold",
-                        "**MONITORING** — audit-log bursts for channel, role, webhook, ban and bot-add actions",
-                        "**ALERTS ONLY** — alerts are sent to your configured channel; no automatic punishment",
-                        "",
-                        "Join-burst anti-raid and emergency lockdown controls are not implemented yet.",
+                        "**AVAILABLE: /antinuke** — audit-log burst monitoring for channel, role, webhook, ban and bot-add actions",
+                        "**AVAILABLE: /raidguard** — join-burst monitoring with configurable alert threshold and log channel",
+                        "**ALERTS ONLY** — both monitors notify staff; neither applies automatic punishment or destructive lockdown actions",
+                        "**REQUIREMENT** — enable the Server Members Intent in the Discord Developer Portal for join monitoring."
                     ],
                 },
                 server: {

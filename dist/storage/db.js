@@ -222,6 +222,14 @@ sqlite.exec(`
     updated_at INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS era_raid_guard (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    threshold INTEGER NOT NULL DEFAULT 8,
+    log_channel_id TEXT,
+    updated_at INTEGER NOT NULL
+  );
+
 
 `);
 // Multiple open tickets per creator are allowed. Remove the legacy restriction
