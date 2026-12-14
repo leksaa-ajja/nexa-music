@@ -34,7 +34,7 @@ type SqlParams = readonly unknown[];
 type QueryExecutor = {
   get: (...params: unknown[]) => unknown;
   all: (...params: unknown[]) => unknown[];
-  run: (...params: unknown[]) => unknown;
+  run: (...params: unknown[]) => { changes: number };
 };
 type BunDatabaseLike = {
   exec: (sql: string) => void;
@@ -48,7 +48,7 @@ interface SqliteAdapter {
   exec(sql: string): void;
   get<T>(sql: string, params?: SqlParams): T | undefined;
   all<T>(sql: string, params?: SqlParams): T[];
-  run(sql: string, params?: SqlParams): void;
+  run(sql: string, params?: SqlParams): number;
 }
 
 function createAdapter(): SqliteAdapter {
@@ -70,7 +70,7 @@ function createAdapter(): SqliteAdapter {
         return sqlite.query(sql).all(...params) as T[];
       },
       run(sql: string, params: SqlParams = []) {
-        sqlite.query(sql).run(...params);
+        return sqlite.query(sql).run(...params).changes;
       },
     };
   }
