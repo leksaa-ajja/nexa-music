@@ -224,7 +224,7 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
     }
 
     if (interaction.isButton() && interaction.customId.startsWith("era_style:")) {
-      const action = interaction.customId.split(":")[1];
+      const [, action, ownerId] = interaction.customId.split(":");
       if (ownerId && ownerId !== interaction.user.id) {
         await interaction.reply({ content: "Only the person who opened this profile studio can use these controls.", ephemeral: true });
         return;
@@ -289,7 +289,7 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
     }
 
     if (interaction.isModalSubmit() && interaction.customId.startsWith("era_modal:")) {
-      const action = interaction.customId.split(":")[1];
+      const [, action, ownerId] = interaction.customId.split(":");
       if (ownerId && ownerId !== interaction.user.id) { await interaction.reply({ content: "Only the person who opened this profile studio can submit these changes.", ephemeral: true }); return; }
       const value = interaction.fields.getTextInputValue("value").trim();
       const p = currentProfile();

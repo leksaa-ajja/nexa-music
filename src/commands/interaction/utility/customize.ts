@@ -23,6 +23,7 @@ const command: SlashCommand = {
     }
 
     const guild = interaction.guild;
+    await interaction.deferReply({ ephemeral: true });
     const me = guild.members.me ?? await guild.members.fetch(client.user!.id);
     const avatar = me.displayAvatarURL({ size: 512 });
     const banner = me.bannerURL({ size: 1024 });
@@ -78,7 +79,6 @@ const command: SlashCommand = {
       new ButtonBuilder().setCustomId("era_customize:reset:" + interaction.user.id).setLabel("Reset Server Profile").setEmoji("↩️").setStyle(ButtonStyle.Danger),
     );
 
-    await interaction.deferReply({ ephemeral: true });
     await interaction.editReply({
       embeds: [profile, controls],
       components: [identityRow, styleRow, manageRow],

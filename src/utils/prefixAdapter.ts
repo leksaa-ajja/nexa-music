@@ -96,12 +96,12 @@ function createMessageInteraction(command: SlashCommand, message: Message, args:
         );
         return member?.user ?? null;
       },
-    },
       getBoolean(name: string, required?: boolean): boolean | null {
         const value = parsed.get(name);
         if (value === undefined && required) throw new Error("Missing required option: " + name);
         return typeof value === "boolean" ? value : null;
       },
+    },
     inGuild(): boolean {
       return Boolean(message.guild);
     },
