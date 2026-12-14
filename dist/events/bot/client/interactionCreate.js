@@ -67,7 +67,7 @@ function registerInteractionCreate(client) {
                         "**AVAILABLE: /servercontrol invites** — active invite usage (requires Manage Server)",
                         "**AVAILABLE: /servercontrol vanity** — read-only vanity code status",
                         "",
-                        "Discord server-tag changes and invite attribution history are not implemented yet.",
+                        "Discord server-tag changes remain Discord-controlled; this module does not claim to modify them.",
                     ],
                 },
                 operations: {
@@ -79,7 +79,7 @@ function registerInteractionCreate(client) {
                         "**AVAILABLE: /devops announce** — publish a developer notice to a selected text channel",
                         "",
                         "Maintenance state is currently informational; it does not globally disable music or commands.",
-                        "Deployment history and runtime diagnostics are still in development.",
+                        "**AVAILABLE: /diagnostics runtime** — gateway, uptime, shard, cache and memory metrics.\n**AVAILABLE: /diagnostics history** — persisted operations history. Deployment workflow runs remain in GitHub Actions.",
                     ],
                 },
                 community: {

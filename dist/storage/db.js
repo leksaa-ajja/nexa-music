@@ -230,6 +230,17 @@ sqlite.exec(`
     updated_at INTEGER NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS era_partners (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, name TEXT NOT NULL,
+    url TEXT NOT NULL, added_by TEXT NOT NULL, created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS era_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, title TEXT NOT NULL,
+    details TEXT NOT NULL, starts_at INTEGER NOT NULL, created_by TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'scheduled', created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS era_events_schedule ON era_events (guild_id, status, starts_at);
+
 
 `);
 // Multiple open tickets per creator are allowed. Remove the legacy restriction
