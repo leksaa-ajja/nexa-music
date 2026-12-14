@@ -1,1 +1,1 @@
-{"version":3,"file":"suite.d.ts","sourceRoot":"","sources":["../../../../src/commands/interaction/developer/suite.ts"],"names":[],"mappings":"AAUA,OAAO,KAAK,EAAE,YAAY,EAAE,MAAM,SAAS,CAAC;AAkB5C,QAAA,MAAM,OAAO,EAAE,YA2Cd,CAAC;AAEF,eAAe,OAAO,CAAC"}
+{"version":3,"file":"suite.d.ts","sourceRoot":"","sources":["../../../../src/commands/interaction/developer/suite.ts"],"names":[],"mappings":"AAUA,OAAO,KAAK,EAAE,YAAY,EAAE,MAAM,SAAS,CAAC;AAkB5C,QAAA,MAAM,OAAO,EAAE,YA4Cd,CAAC;AAEF,eAAe,OAAO,CAAC"}
