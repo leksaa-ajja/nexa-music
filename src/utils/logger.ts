@@ -49,5 +49,5 @@ export function printBanner(): void {
   console.log(`${soft}EEE   RRRR  AAAAA ${reset}`);
   console.log(`${rose}E     R R   A   A ${reset}`);
   console.log(`${red}EEEE  R  RR A   A ${reset}`);
-  console.log(`${soft}Era Manager v3 | console online${reset}`);
+  console.log(`${soft}Era ! v3 | console online${reset}`);
 }
