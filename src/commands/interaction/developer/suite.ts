@@ -32,7 +32,7 @@ const command: SlashCommand = {
   category: "developer",
   developerOnly: true,
   guildOnly: true,
-  async run(client, interaction) {
+  async run(_client, interaction) {
     if (!interaction.guild || interaction.guildId !== DEVELOPMENT_GUILD_ID) {
       await interaction.reply(panelReply({
         ephemeral: true,
