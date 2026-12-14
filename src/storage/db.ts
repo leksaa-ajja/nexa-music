@@ -145,8 +145,6 @@ sqlite.exec(`
     custom_color TEXT,
     updated_at TEXT NOT NULL
   );
-`);
-
 
   CREATE TABLE IF NOT EXISTS tickets (
     channel_id TEXT PRIMARY KEY,
@@ -168,6 +166,9 @@ sqlite.exec(`
     channel_id TEXT NOT NULL,
     message_id TEXT NOT NULL
   );
+
+
+`);
 
 const guildSettingsColumns = sqlite.all<{ name: string }>("PRAGMA table_info(guild_settings)");
 const guildSettingsColumnNames = new Set(guildSettingsColumns.map((column) => column.name));
