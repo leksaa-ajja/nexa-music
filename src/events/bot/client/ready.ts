@@ -56,13 +56,16 @@ async function publishClaimPanel(client: NexaClient): Promise<void> {
 
   // Recover the panel from Discord history if the database was reset or the
   // saved message was deleted. Keep one canonical panel and remove old copies.
+  const savedMessage = saved?.channel_id === CLAIM_CHANNEL_ID
+    ? await textChannel.messages.fetch(saved.message_id).catch(() => null)
+    : null;
   const recent = await textChannel.messages.fetch({ limit: 100 });
   const matching = [...recent.values()]
     .filter((message) => message.author.id === client.user?.id
       && message.components.some((row) => row.components.some((component: any) =>
         component.customId === "era_claim:no_prefix" || component.customId === "era_claim:special")))
     .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
-  const existing = matching.find((message) => message.id === saved?.message_id) ?? matching[0] ?? null;
+  const existing = savedMessage ?? matching[0] ?? null;
 
   await Promise.all(matching.filter((message) => message.id !== existing?.id)
     .map((message) => message.delete().catch(() => null)));
