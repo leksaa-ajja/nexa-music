@@ -139,12 +139,49 @@ export default function registerTicketInteractions(client: NexaClient): void {
         db.run("UPDATE tickets SET status = 'deleted' WHERE channel_id = ?", [existing.channel_id]);
       }
       await interaction.deferReply({ ephemeral: true });
-      const overwrites: any[] = [
-        { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-        { id: interaction.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles] },
-        { id: client.user!.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.AttachFiles] },
+      // Build a deduplicated overwrite list so the creator also keeps access
+      // when they happen to be the guild owner.
+      const ticketAccess = [
+        PermissionFlagsBits.ViewChannel,
+        PermissionFlagsBits.SendMessages,
+        PermissionFlagsBits.ReadMessageHistory,
+        PermissionFlagsBits.AttachFiles,
       ];
-      if (STAFF_ROLE_ID) overwrites.push({ id: STAFF_ROLE_ID, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] });
+      const overwriteMap = new Map<string, any>();
+      overwriteMap.set(interaction.guild.id, {
+        id: interaction.guild.id,
+        deny: [PermissionFlagsBits.ViewChannel],
+      });
+      overwriteMap.set(interaction.user.id, {
+        id: interaction.user.id,
+        allow: ticketAccess,
+      });
+      overwriteMap.set(interaction.guild.ownerId, {
+        id: interaction.guild.ownerId,
+        allow: [
+          ...ticketAccess,
+          PermissionFlagsBits.ManageMessages,
+          PermissionFlagsBits.ManageChannels,
+        ],
+      });
+      overwriteMap.set(client.user!.id, {
+        id: client.user!.id,
+        allow: [
+          ...ticketAccess,
+          PermissionFlagsBits.ManageChannels,
+        ],
+      });
+      if (STAFF_ROLE_ID) {
+        overwriteMap.set(STAFF_ROLE_ID, {
+          id: STAFF_ROLE_ID,
+          allow: [
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.ReadMessageHistory,
+          ],
+        });
+      }
+      const overwrites = [...overwriteMap.values()];
       try {
         const ticketChannel = await interaction.guild.channels.create({
           name: "ticket-" + interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 18),
