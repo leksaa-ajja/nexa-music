@@ -113,13 +113,53 @@ function registerTicketInteractions(client) {
                 db_1.db.run("UPDATE tickets SET status = 'deleted' WHERE channel_id = ?", [existing.channel_id]);
             }
             await interaction.deferReply({ ephemeral: true });
-            const overwrites = [
-                { id: interaction.guild.id, deny: [discord_js_1.PermissionFlagsBits.ViewChannel] },
-                { id: interaction.user.id, allow: [discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.ReadMessageHistory, discord_js_1.PermissionFlagsBits.AttachFiles] },
-                { id: client.user.id, allow: [discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.ReadMessageHistory, discord_js_1.PermissionFlagsBits.ManageChannels, discord_js_1.PermissionFlagsBits.AttachFiles] },
+            // Explicitly type each overwrite. This avoids Discord.js inferring an
+            // unintended overwrite type and guarantees access for creator, owner and bot.
+            const ticketAccess = [
+                discord_js_1.PermissionFlagsBits.ViewChannel,
+                discord_js_1.PermissionFlagsBits.SendMessages,
+                discord_js_1.PermissionFlagsBits.ReadMessageHistory,
+                discord_js_1.PermissionFlagsBits.AttachFiles,
+                discord_js_1.PermissionFlagsBits.EmbedLinks,
             ];
-            if (STAFF_ROLE_ID)
-                overwrites.push({ id: STAFF_ROLE_ID, allow: [discord_js_1.PermissionFlagsBits.ViewChannel, discord_js_1.PermissionFlagsBits.SendMessages, discord_js_1.PermissionFlagsBits.ReadMessageHistory] });
+            const overwriteMap = new Map();
+            overwriteMap.set("role:" + interaction.guild.id, {
+                id: interaction.guild.id,
+                type: discord_js_1.OverwriteType.Role,
+                deny: [discord_js_1.PermissionFlagsBits.ViewChannel],
+            });
+            const allowMember = (userId, allow) => {
+                const key = "member:" + userId;
+                const previous = overwriteMap.get(key);
+                overwriteMap.set(key, {
+                    id: userId,
+                    type: discord_js_1.OverwriteType.Member,
+                    allow: [...new Set([...(previous?.allow ?? []), ...allow])],
+                });
+            };
+            allowMember(interaction.user.id, ticketAccess);
+            allowMember(interaction.guild.ownerId, [
+                ...ticketAccess,
+                discord_js_1.PermissionFlagsBits.ManageMessages,
+                discord_js_1.PermissionFlagsBits.ManageChannels,
+            ]);
+            allowMember(client.user.id, [
+                ...ticketAccess,
+                discord_js_1.PermissionFlagsBits.ManageChannels,
+            ]);
+            if (STAFF_ROLE_ID) {
+                overwriteMap.set("role:" + STAFF_ROLE_ID, {
+                    id: STAFF_ROLE_ID,
+                    type: discord_js_1.OverwriteType.Role,
+                    allow: [
+                        discord_js_1.PermissionFlagsBits.ViewChannel,
+                        discord_js_1.PermissionFlagsBits.SendMessages,
+                        discord_js_1.PermissionFlagsBits.ReadMessageHistory,
+                        discord_js_1.PermissionFlagsBits.AttachFiles,
+                    ],
+                });
+            }
+            const overwrites = [...overwriteMap.values()];
             try {
                 const ticketChannel = await interaction.guild.channels.create({
                     name: "ticket-" + interaction.user.username.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 18),
@@ -127,7 +167,22 @@ function registerTicketInteractions(client) {
                     topic: "ERA MANAGER support ticket · Creator " + interaction.user.id,
                     permissionOverwrites: overwrites,
                 });
-                db_1.db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
+                try {
+                    db_1.db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
+                }
+                catch (error) {
+                    // A second click/process may have won the unique active-ticket insert.
+                    // Remove the losing channel so it cannot leave an orphan or duplicate welcome.
+                    await ticketChannel.delete("Duplicate ticket creation prevented").catch(() => null);
+                    const active = db_1.db.get("SELECT * FROM tickets WHERE guild_id = ? AND creator_id = ? AND status = 'open'", [interaction.guildId, interaction.user.id]);
+                    if (active) {
+                        await interaction.editReply((0, discord_1.panelEdit)({ panel: { title: "You already have an open ticket", description: "Continue your conversation here: <#" + active.channel_id + ">." } }));
+                        return;
+                    }
+                    throw error;
+                }
+                // Only the request that successfully inserted the active ticket sends
+                // the single welcome/control message.
                 await ticketChannel.send({
                     ...(0, discord_1.panelMessage)({ panel: { title: "Support Ticket", description: "Welcome <@" + interaction.user.id + ">. Describe your issue and include any useful context.", lines: ["A team member will respond as soon as possible.", "Use the controls below to close, reopen, manage members, or delete this ticket."] } }),
                     components: ticketControls(),
