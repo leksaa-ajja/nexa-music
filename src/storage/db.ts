@@ -121,6 +121,20 @@ sqlite.exec(`
     PRIMARY KEY (guild_id, user_id)
   );
 
+  CREATE TABLE IF NOT EXISTS user_access (
+    user_id TEXT NOT NULL,
+    access_type TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    granted_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, access_type)
+  );
+
+  CREATE TABLE IF NOT EXISTS access_panel (
+    panel_key TEXT PRIMARY KEY,
+    channel_id TEXT NOT NULL,
+    message_id TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS customize_bot_profiles (
     guild_id TEXT PRIMARY KEY,
     base_nickname TEXT,
