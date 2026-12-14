@@ -1,6 +1,6 @@
 "use strict";
 /**
- * Project: Nexa Music
+ * Project: Era Manager
  * Author: KoDdy, Razi
  * Organization: Infinity
  *
@@ -55,7 +55,7 @@ const command = {
             await interaction.reply((0, discord_1.panelReply)({
                 ephemeral: true,
                 panel: {
-                    eyebrow: "Nexa Music",
+                    eyebrow: "Era Manager",
                     title: "No nodes available",
                     description: "There are no Lavalink nodes connected right now.",
                 },
@@ -65,7 +65,7 @@ const command = {
         let page = 0;
         const render = (locked = false) => (0, discord_1.panelEdit)({
             panel: {
-                eyebrow: "Nexa Music",
+                eyebrow: "Era Manager",
                 title: `Node diagnostics ${page + 1}/${nodes.length}`,
                 lines: nodes[page] ? describeNode(nodes[page], page) : ["Node data is unavailable. Press refresh."],
             },
@@ -73,7 +73,7 @@ const command = {
         });
         await interaction.reply((0, discord_1.panelReply)({
             panel: {
-                eyebrow: "Nexa Music",
+                eyebrow: "Era Manager",
                 title: `Node diagnostics ${page + 1}/${nodes.length}`,
                 lines: nodes[page] ? describeNode(nodes[page], page) : ["Node data is unavailable. Press refresh."],
             },
@@ -107,7 +107,7 @@ const command = {
                 if (nodes.length === 0) {
                     await buttonInteraction.update((0, discord_1.panelEdit)({
                         panel: {
-                            eyebrow: "Nexa Music",
+                            eyebrow: "Era Manager",
                             title: "No nodes available",
                             description: "There are no Lavalink nodes connected right now.",
                         },

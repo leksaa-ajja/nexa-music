@@ -1,6 +1,6 @@
 "use strict";
 /**
- * Project: Nexa Music
+ * Project: Era Manager
  * Author: KoDdy, Razi
  * Organization: Infinity
  *
@@ -13,7 +13,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const discord_1 = require("../../../utils/discord.js");
 const command = {
     name: "help",
-    description: "Open the Nexa Music command center.",
+    description: "Open the Era Manager command center.",
     async run(client, interaction) {
         const commands = [...client.slashCommands.values()].sort((left, right) => left.name.localeCompare(right.name));
         const byCategory = new Map();
@@ -28,7 +28,7 @@ const command = {
         let selectedCommand = byCategory.get(selectedCategory)?.[0];
         const renderData = (locked = false) => ({
             panel: {
-                eyebrow: "Nexa Music",
+                eyebrow: "Era Manager",
                 title: "Help Center",
                 description: "Select a category and command to view details.",
                 lines: selectedCommand
