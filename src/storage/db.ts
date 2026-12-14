@@ -12,12 +12,23 @@
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-const storageDir = path.join(process.cwd(), "storage");
-const storageFile = path.join(storageDir, "nexa.sqlite");
+// Resolve storage relative to the project root, not the process working
+// directory. Shard managers and hosting panels can launch workers from a
+// different cwd after a restart; using cwd here can silently create a fresh DB.
+const projectStorageDir = path.resolve(__dirname, "../../storage");
+const storageDir = process.env.ERA_DATA_DIR
+  ? path.resolve(process.env.ERA_DATA_DIR)
+  : projectStorageDir;
+const storageFile = process.env.DATABASE_PATH
+  ? path.resolve(process.env.DATABASE_PATH)
+  : path.join(storageDir, "nexa.sqlite");
 
-if (!existsSync(storageDir)) {
-  mkdirSync(storageDir, { recursive: true });
+const databaseDirectory = path.dirname(storageFile);
+if (!existsSync(databaseDirectory)) {
+  mkdirSync(databaseDirectory, { recursive: true });
 }
+
+console.log(`[DATABASE] Using persistent SQLite file: ${storageFile}`);
 
 type SqlParams = readonly unknown[];
 type QueryExecutor = {
