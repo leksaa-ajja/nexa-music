@@ -7,6 +7,7 @@ import type { NexaClient } from "@/types";
 import { log } from "@/utils/logger";
 import { postTopggStats } from "@/utils/topgg";
 import { panelMessage } from "@/utils/discord";
+import { db } from "@/storage/db";
 
 const CLAIM_CHANNEL_ID = "1582096805464903812";
 const SUPPORT_SERVER_ID = "1575257969854119936";
@@ -51,19 +52,37 @@ async function publishClaimPanel(client: NexaClient): Promise<void> {
     components: claimComponents(),
   });
 
-  const messages = await channel.messages.fetch({ limit: 25 }).catch(() => null);
-  const existing = messages?.find((message) =>
-    message.author.id === client.user?.id &&
-    message.components.some((row) => row.components.some((component) =>
-      "customId" in component && typeof component.customId === "string" && component.customId.startsWith("era_claim:"),
-    )),
+  const saved = db.get<{ channel_id: string; message_id: string }>(
+    "SELECT channel_id, message_id FROM access_panel WHERE panel_key = ?",
+    ["main"],
   );
+  let existing = saved?.channel_id === CLAIM_CHANNEL_ID
+    ? await channel.messages.fetch(saved.message_id).catch(() => null)
+    : null;
+
+  if (!existing) {
+    const messages = await channel.messages.fetch({ limit: 25 }).catch(() => null);
+    existing = messages?.find((message) =>
+      message.author.id === client.user?.id &&
+      message.components.some((row) => row.components.some((component) =>
+        "customId" in component && typeof component.customId === "string" && component.customId.startsWith("era_claim:"),
+      )),
+    ) ?? null;
+  }
 
   if (existing) {
     await existing.edit(panel);
+    db.run(
+      "INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id",
+      ["main", CLAIM_CHANNEL_ID, existing.id],
+    );
     log("success", "access", "Updated the existing Era ! claim panel");
   } else {
-    await channel.send(panel);
+    const sent = await channel.send(panel);
+    db.run(
+      "INSERT INTO access_panel (panel_key, channel_id, message_id) VALUES (?, ?, ?) ON CONFLICT(panel_key) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id",
+      ["main", CLAIM_CHANNEL_ID, sent.id],
+    );
     log("success", "access", "Published the Era ! claim panel");
   }
 }
