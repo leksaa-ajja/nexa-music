@@ -52,6 +52,7 @@ async function publishPanel(client: NexaClient, key: string, channelId: string, 
 
 export default function registerCommunityPanels(client: NexaClient): void {
   client.on(Events.ClientReady, async () => {
+    if (client.shard && !client.shard.ids.includes(0)) return;
     await Promise.all([
       publishPanel(client, "report", REPORT_PANEL_CHANNEL, "Bug Reports", "Found a bug or something not working correctly? Let the ERA MANAGER team know.", "era_community:report", "Submit Bug Report", "🐛"),
       publishPanel(client, "suggestion", SUGGESTION_PANEL_CHANNEL, "Suggestions", "Have an idea that could make ERA MANAGER better? Share it with the team.", "era_community:suggestion", "Submit Suggestion", "💡"),
