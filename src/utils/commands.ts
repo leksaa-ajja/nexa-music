@@ -91,11 +91,11 @@ export async function ensurePlayerConnection(
   return player;
 }
 
-export function ensureMessageContent(message: Message, prefix: string): string[] | null {
-  if (message.author.bot || !message.guild || !message.content.startsWith(prefix)) {
-    return null;
-  }
+export function ensureMessageContent(message: Message, prefix: string, noPrefixEnabled = false): string[] | null {
+  if (message.author.bot || !message.guild) return null;
+  const hasPrefix = message.content.startsWith(prefix);
+  if (!hasPrefix && !noPrefixEnabled) return null;
 
-  const args = message.content.slice(prefix.length).trim().split(/ +/g).filter(Boolean);
+  const args = (hasPrefix ? message.content.slice(prefix.length) : message.content).trim().split(/ +/g).filter(Boolean);
   return args.length > 0 ? args : null;
 }
