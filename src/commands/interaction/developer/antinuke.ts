@@ -41,6 +41,26 @@ const command: SlashCommand = {
     const channel = interaction.options.getChannel("channel");
     const threshold = interaction.options.getInteger("threshold");
     if (action === "enable") {
+      const botMember = guild.members.me;
+      if (!botMember?.permissions.has("ViewAuditLog")) {
+        await interaction.reply(panelReply({ ephemeral: true, panel: { title: "View Audit Log permission required", description: "Grant Era ! the View Audit Log permission before enabling anti-nuke monitoring." } }));
+        return;
+      }
+      const currentConfig = db.get<{ log_channel_id: string | null }>(
+        "SELECT log_channel_id FROM era_security_config WHERE guild_id = ?", [guild.id],
+      );
+      if (!currentConfig?.log_channel_id) {
+        await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Alert channel required", description: "Set an alert channel with the set-log action before enabling anti-nuke monitoring." } }));
+        return;
+      }
+      const alertChannel = await client.channels.fetch(currentConfig.log_channel_id).catch(() => null);
+      const alertPermissions = alertChannel && "permissionsFor" in alertChannel
+        ? alertChannel.permissionsFor(botMember)
+        : null;
+      if (!alertPermissions?.has(["ViewChannel", "SendMessages", "EmbedLinks"])) {
+        await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Alert channel permissions missing", description: "Era ! needs View Channel, Send Messages and Embed Links in the configured alert channel." } }));
+        return;
+      }
       db.run("UPDATE era_security_config SET enabled = 1, updated_at = ? WHERE guild_id = ?", [Date.now(), guild.id]);
     } else if (action === "disable") {
       db.run("UPDATE era_security_config SET enabled = 0, updated_at = ? WHERE guild_id = ?", [Date.now(), guild.id]);
