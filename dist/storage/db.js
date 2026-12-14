@@ -48,7 +48,7 @@ function createAdapter() {
                 return sqlite.query(sql).all(...params);
             },
             run(sql, params = []) {
-                sqlite.query(sql).run(...params);
+                return sqlite.query(sql).run(...params).changes;
             },
         };
     }
@@ -65,7 +65,7 @@ function createAdapter() {
             return sqlite.prepare(sql).all(...params);
         },
         run(sql, params = []) {
-            sqlite.prepare(sql).run(...params);
+            return sqlite.prepare(sql).run(...params).changes;
         },
     };
 }

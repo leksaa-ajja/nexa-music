@@ -32,12 +32,19 @@ function claimAccess(userId, type) {
     };
     // Never overwrite an existing claim: a user must wait until its
     // current benefit expires before claiming that same benefit again.
-    db_1.db.run("INSERT OR IGNORE INTO user_access (user_id, access_type, expires_at, granted_at) VALUES (?, ?, ?, ?)", [userId, type, record.expires_at, record.granted_at]);
+    const inserted = db_1.db.run("INSERT OR IGNORE INTO user_access (user_id, access_type, expires_at, granted_at) VALUES (?, ?, ?, ?)", [userId, type, record.expires_at, record.granted_at]);
+    // Use SQLite's affected-row count instead of comparing timestamps.
+    // Two button clicks can happen in the same millisecond; only the request
+    // that actually inserted the row may report a successful claim.
+    if (inserted === 0) {
+        const active = getAccess(userId, type);
+        if (active)
+            return { status: "active", record: active };
+        throw new Error("Claim already exists but could not be read");
+    }
     const saved = db_1.db.get("SELECT user_id, access_type, expires_at, granted_at FROM user_access WHERE user_id = ? AND access_type = ?", [userId, type]);
     if (!saved)
         throw new Error("Could not save access claim");
-    if (saved.granted_at !== now)
-        return { status: "active", record: saved };
     return { status: "claimed", record: saved };
 }
 function formatExpiry(timestamp) {

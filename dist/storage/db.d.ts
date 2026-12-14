@@ -13,7 +13,7 @@ interface SqliteAdapter {
     exec(sql: string): void;
     get<T>(sql: string, params?: SqlParams): T | undefined;
     all<T>(sql: string, params?: SqlParams): T[];
-    run(sql: string, params?: SqlParams): void;
+    run(sql: string, params?: SqlParams): number;
 }
 export declare const db: SqliteAdapter;
 export {};
