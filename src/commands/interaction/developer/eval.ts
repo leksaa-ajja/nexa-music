@@ -32,7 +32,7 @@ const command: SlashCommand = {
 
     try {
       const result = await Promise.resolve(eval(code));
-      await interaction.reply(panelReply({ panel: { eyebrow: "Developer", title: "Evaluation complete", lines: [truncate(inspect(result, { depth: 2 }), 1800)] } }));
+      await interaction.reply(panelReply({ ephemeral: true, panel: { eyebrow: "Era ! / Developer", title: "Evaluation complete", lines: [truncate(inspect(result, { depth: 2 }), 1800)] } }));
     } catch (error) {
       await interaction.reply(panelReply({ ephemeral: true, panel: { eyebrow: "Developer", title: "Evaluation failed", description: error instanceof Error ? error.message : String(error) } }));
     }
