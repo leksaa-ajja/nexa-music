@@ -123,7 +123,7 @@ const command: SlashCommand = {
         ? riskyPermissions.filter((permission) => everyoneRole.permissions.has(permission))
         : [];
       const elevated = [...roles.values()]
-        .filter((role) => !role.managed && !role.everyone && riskyPermissions.some((permission) => role.permissions.has(permission)))
+        .filter((role) => !role.managed && role.id !== guild.id && riskyPermissions.some((permission) => role.permissions.has(permission)))
         .sort((a, b) => b.position - a.position)
         .slice(0, 20);
 
