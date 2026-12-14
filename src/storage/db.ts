@@ -170,23 +170,9 @@ sqlite.exec(`
 
 `);
 
-// Keep only one active ticket per creator and server. Older duplicate records are
-// retained for history but marked inactive before the constraint is installed.
-sqlite.exec(`
-  UPDATE tickets
-  SET status = 'duplicate'
-  WHERE status = 'open'
-    AND rowid NOT IN (
-      SELECT MIN(rowid)
-      FROM tickets
-      WHERE status = 'open'
-      GROUP BY guild_id, creator_id
-    );
-
-  CREATE UNIQUE INDEX IF NOT EXISTS tickets_one_open_per_creator
-  ON tickets (guild_id, creator_id)
-  WHERE status = 'open';
-`);
+// Multiple open tickets per creator are allowed. Remove the legacy restriction
+// on existing databases as well as fresh installations.
+sqlite.exec("DROP INDEX IF EXISTS tickets_one_open_per_creator");
 
 const guildSettingsColumns = sqlite.all<{ name: string }>("PRAGMA table_info(guild_settings)");
 const guildSettingsColumnNames = new Set(guildSettingsColumns.map((column) => column.name));
