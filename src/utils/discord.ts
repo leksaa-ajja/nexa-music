@@ -96,11 +96,11 @@ export function truncate(value: string, maxLength: number): string {
 export function buildPanel(options: PanelOptions): ContainerBuilder {
   const container = new ContainerBuilder();
   const bodyLines = options.lines?.filter(Boolean) ?? [];
-  const label = options.eyebrow && options.eyebrow.toLowerCase().includes("era manager")
+  const label = options.eyebrow && options.eyebrow.toLowerCase().includes("era !")
     ? options.eyebrow
     : options.eyebrow
-      ? `ERA MANAGER  /  ${options.eyebrow}`
-      : "ERA MANAGER";
+      ? `ERA !  /  ${options.eyebrow}`
+      : "ERA !";
   const eyebrow = `### ${label}\\n`;
   const header = `${eyebrow}## ${options.title}`;
 
