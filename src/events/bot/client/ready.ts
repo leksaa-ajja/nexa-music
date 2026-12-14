@@ -93,7 +93,7 @@ export default function registerReady(client: NexaClient): void {
   client.on(Events.ClientReady, async (readyClient) => {
     client.riffy.init(readyClient.user.id);
     readyClient.user.setPresence({
-      activities: [{ name: "Era ! | /help", type: ActivityType.Listening }],
+      activities: [{ name: "Era Development | Era Manager", type: ActivityType.Watching }],
       status: "online",
     });
     await postTopggStats(client);
