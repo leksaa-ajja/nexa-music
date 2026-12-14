@@ -152,6 +152,39 @@ sqlite.exec(`
     message_id TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS era_staff_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    actor_id TEXT NOT NULL,
+    record_type TEXT NOT NULL,
+    details TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS era_staff_records_lookup
+    ON era_staff_records (guild_id, user_id, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS era_staff_duty (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    started_by TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS era_staff_duty_lookup
+    ON era_staff_duty (guild_id, user_id, ended_at);
+
+  CREATE TABLE IF NOT EXISTS era_security_config (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    threshold INTEGER NOT NULL DEFAULT 3,
+    log_channel_id TEXT,
+    updated_at INTEGER NOT NULL
+  );
+
 
 `);
 // Multiple open tickets per creator are allowed. Remove the legacy restriction
