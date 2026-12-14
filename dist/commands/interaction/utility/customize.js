@@ -24,10 +24,10 @@ const command = {
         const profile = new discord_js_1.EmbedBuilder()
             .setColor(0x8B72C8)
             .setAuthor({
-            name: "ERA MANAGER  /  PROFILE STUDIO",
+            name: "ERA MANAGER",
             iconURL: client.user?.displayAvatarURL(),
         })
-            .setTitle("Your server. Your Era.")
+            .setTitle("Profile Studio")
             .setDescription("Make **Era Manager** feel at home in this server. Build a server-specific identity with your own avatar, banner, nickname and bio.\n\n" +
             "\`\`\`ini\n[ PROFILE PREVIEW ]\n" +
             "Name   = " + (me.nickname ?? me.user.username) + "\n" +
@@ -40,7 +40,7 @@ const command = {
             profile.setImage(banner);
         const controls = new discord_js_1.EmbedBuilder()
             .setColor(0x252536)
-            .setTitle("Customization controls")
+            .setTitle("Customization Controls")
             .setDescription("**Identity**\n" +
             "Set Avatar  ·  Set Banner  ·  Nickname\n\n" +
             "**Appearance**\n" +
