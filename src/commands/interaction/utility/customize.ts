@@ -15,7 +15,6 @@ const command: SlashCommand = {
   description: "Open Era Manager's server profile studio.",
   aliases: ["customise", "botprofile"],
   category: "utility",
-  prefixcmd: false,
   premiumOnly: true,
   async run(client, interaction) {
     if (!interaction.guild) {
@@ -66,23 +65,23 @@ const command: SlashCommand = {
       );
 
     const identityRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId("era_customize:avatar").setLabel("Avatar").setEmoji("🖼️").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("era_customize:banner").setLabel("Banner").setEmoji("🌄").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("era_customize:nickname").setLabel("Nickname").setEmoji("✏️").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("era_customize:avatar:" + interaction.user.id).setLabel("Avatar").setEmoji("🖼️").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("era_customize:banner:" + interaction.user.id).setLabel("Banner").setEmoji("🌄").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("era_customize:nickname:" + interaction.user.id).setLabel("Nickname").setEmoji("✏️").setStyle(ButtonStyle.Secondary),
     );
     const styleRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId("era_customize:style").setLabel("Style My Name").setEmoji("✨").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("era_customize:bio").setLabel("About Me").setEmoji("💬").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("era_customize:view").setLabel("Preview Profile").setEmoji("👁️").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("era_customize:style:" + interaction.user.id).setLabel("Style My Name").setEmoji("✨").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("era_customize:bio:" + interaction.user.id).setLabel("About Me").setEmoji("💬").setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId("era_customize:view:" + interaction.user.id).setLabel("Preview Profile").setEmoji("👁️").setStyle(ButtonStyle.Secondary),
     );
     const manageRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder().setCustomId("era_customize:reset").setLabel("Reset Server Profile").setEmoji("↩️").setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId("era_customize:reset:" + interaction.user.id).setLabel("Reset Server Profile").setEmoji("↩️").setStyle(ButtonStyle.Danger),
     );
 
-    await interaction.reply({
+    await interaction.deferReply({ ephemeral: true });
+    await interaction.editReply({
       embeds: [profile, controls],
       components: [identityRow, styleRow, manageRow],
-      ephemeral: true,
     });
   },
 };

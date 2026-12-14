@@ -85,19 +85,19 @@ function stylePanel(p: Profile, baseName: string): EmbedBuilder {
     .setFooter({ text: "Only this server's Era Manager profile is affected." });
 }
 
-function styleComponents(): ActionRowBuilder<any>[] {
-  const typefaceMenu = new StringSelectMenuBuilder().setCustomId("era_style:typeface").setPlaceholder("Choose a typeface")
+function styleComponents(ownerId: string): ActionRowBuilder<any>[] {
+  const typefaceMenu = new StringSelectMenuBuilder().setCustomId("era_style:typeface:" + ownerId).setPlaceholder("Choose a typeface")
     .addOptions(Object.keys(typefaces).map((name) => new StringSelectMenuOptionBuilder().setLabel(name).setValue(name)));
-  const effectMenu = new StringSelectMenuBuilder().setCustomId("era_style:effect").setPlaceholder("Choose an effect")
+  const effectMenu = new StringSelectMenuBuilder().setCustomId("era_style:effect:" + ownerId).setPlaceholder("Choose an effect")
     .addOptions(effects.map((name) => new StringSelectMenuOptionBuilder().setLabel(name).setValue(name)));
-  const paletteMenu = new StringSelectMenuBuilder().setCustomId("era_style:palette").setPlaceholder("Choose colors")
+  const paletteMenu = new StringSelectMenuBuilder().setCustomId("era_style:palette:" + ownerId).setPlaceholder("Choose colors")
     .addOptions(Object.keys(palettes).map((name) => new StringSelectMenuOptionBuilder().setLabel(name).setValue(name)));
   const actions = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId("era_style:preview").setLabel("Preview").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("era_style:apply").setLabel("Apply Style").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId("era_style:custom").setLabel("Custom Color").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("era_style:surprise").setLabel("Surprise Me").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId("era_style:reset").setLabel("Reset").setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId("era_style:preview:" + ownerId).setLabel("Preview").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("era_style:apply:" + ownerId).setLabel("Apply Style").setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId("era_style:custom:" + ownerId).setLabel("Custom Color").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("era_style:surprise:" + ownerId).setLabel("Surprise Me").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("era_style:reset:" + ownerId).setLabel("Reset").setStyle(ButtonStyle.Danger),
   );
   return [
     new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(typefaceMenu),
@@ -107,8 +107,8 @@ function styleComponents(): ActionRowBuilder<any>[] {
   ];
 }
 
-function makeModal(customId: string, title: string, label: string, placeholder: string, maxLength: number): ModalBuilder {
-  const result = new ModalBuilder().setCustomId(customId).setTitle(title);
+function makeModal(customId: string, title: string, label: string, placeholder: string, maxLength: number, ownerId: string): ModalBuilder {
+  const result = new ModalBuilder().setCustomId(customId + ":" + ownerId).setTitle(title);
   const input = new TextInputBuilder().setCustomId("value").setLabel(label)
     .setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(maxLength).setPlaceholder(placeholder);
   result.addComponents(new ActionRowBuilder<ModalActionRowComponentBuilder>().addComponents(input));
@@ -155,17 +155,21 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
     };
 
     if (interaction.isButton() && interaction.customId.startsWith("era_customize:")) {
-      const action = interaction.customId.split(":")[1];
+      const [, action, ownerId] = interaction.customId.split(":");
+      if (ownerId && ownerId !== interaction.user.id) {
+        await interaction.reply({ content: "Only the person who opened this profile studio can use these controls.", ephemeral: true });
+        return;
+      }
       if (action === "avatar" || action === "banner") {
-        await interaction.showModal(makeModal("era_modal:" + action, action === "avatar" ? "Set Server Avatar" : "Set Server Banner", "Discord image attachment URL", "Upload an image in chat and paste its Discord attachment link", 400));
+        await interaction.showModal(makeModal("era_modal:" + action, action === "avatar" ? "Set Server Avatar" : "Set Server Banner", "Discord image attachment URL", "Upload an image in chat and paste its Discord attachment link", 400, interaction.user.id));
         return;
       }
       if (action === "nickname") {
-        await interaction.showModal(makeModal("era_modal:nickname", "Set Bot Nickname", "Nickname (1–32 characters)", "Era Manager", 32));
+        await interaction.showModal(makeModal("era_modal:nickname", "Set Bot Nickname", "Nickname (1–32 characters)", "Era Manager", 32, interaction.user.id));
         return;
       }
       if (action === "bio") {
-        const bioModal = new ModalBuilder().setCustomId("era_modal:bio").setTitle("Set Server About Me");
+        const bioModal = new ModalBuilder().setCustomId("era_modal:bio:" + interaction.user.id).setTitle("Set Server About Me");
         const input = new TextInputBuilder().setCustomId("value").setLabel("Bot bio (up to 190 characters)")
           .setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(190)
           .setPlaceholder("A short description of Era Manager in this server");
@@ -175,7 +179,7 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
       }
       if (action === "style") {
         const p = currentProfile();
-        await interaction.reply({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(), ephemeral: true });
+        await interaction.reply({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(interaction.user.id), ephemeral: true });
         return;
       }
       if (action === "view") {
@@ -203,7 +207,11 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
     }
 
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("era_style:")) {
-      const field = interaction.customId.split(":")[1];
+      const [, field, ownerId] = interaction.customId.split(":");
+      if (ownerId && ownerId !== interaction.user.id) {
+        await interaction.reply({ content: "Only the person who opened this profile studio can use these controls.", ephemeral: true });
+        return;
+      }
       const p = currentProfile();
       const selected = interaction.values[0];
       if (field === "typeface" && selected in typefaces) p.typeface = selected;
@@ -211,16 +219,20 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
       else if (field === "palette" && selected in palettes) { p.palette = selected; p.custom_color = null; }
       else return;
       saveProfile(guildId, p);
-      await interaction.update({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents() });
+      await interaction.update({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(interaction.user.id) });
       return;
     }
 
     if (interaction.isButton() && interaction.customId.startsWith("era_style:")) {
       const action = interaction.customId.split(":")[1];
+      if (ownerId && ownerId !== interaction.user.id) {
+        await interaction.reply({ content: "Only the person who opened this profile studio can use these controls.", ephemeral: true });
+        return;
+      }
       const p = currentProfile();
       const name = await getBaseName();
       if (action === "custom") {
-        await interaction.showModal(makeModal("era_modal:color", "Custom Color", "Six-digit hex color", "#B57EDC", 7));
+        await interaction.showModal(makeModal("era_modal:color", "Custom Color", "Six-digit hex color", "#B57EDC", 7, interaction.user.id));
         return;
       }
       if (action === "surprise") {
@@ -231,7 +243,7 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
         p.palette = paletteNames[Math.floor(Math.random() * paletteNames.length)];
         p.custom_color = null;
         saveProfile(guildId, p);
-        await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents() });
+        await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents(interaction.user.id) });
         return;
       }
       if (action === "reset") {
@@ -245,11 +257,11 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
         });
         p.base_nickname = restoredName;
         saveProfile(guildId, p);
-        await interaction.update({ embeds: [stylePanel(p, restoredName)], components: styleComponents() });
+        await interaction.update({ embeds: [stylePanel(p, restoredName)], components: styleComponents(interaction.user.id) });
         return;
       }
       if (action === "preview") {
-        await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents() });
+        await interaction.update({ embeds: [stylePanel(p, name)], components: styleComponents(interaction.user.id) });
         return;
       }
       if (action === "apply") {
@@ -278,6 +290,7 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
 
     if (interaction.isModalSubmit() && interaction.customId.startsWith("era_modal:")) {
       const action = interaction.customId.split(":")[1];
+      if (ownerId && ownerId !== interaction.user.id) { await interaction.reply({ content: "Only the person who opened this profile studio can submit these changes.", ephemeral: true }); return; }
       const value = interaction.fields.getTextInputValue("value").trim();
       const p = currentProfile();
 
@@ -298,7 +311,7 @@ export default function registerCustomizeInteractions(client: NexaClient): void 
       if (action === "color") {
         if (!/^#[0-9A-F]{6}$/i.test(value)) { await sendError(interaction, "Invalid color", "Enter a six-digit hex color such as #B57EDC."); return; }
         p.custom_color = value.toUpperCase(); saveProfile(guildId, p);
-        await interaction.reply({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(), ephemeral: true });
+        await interaction.reply({ embeds: [stylePanel(p, await getBaseName())], components: styleComponents(interaction.user.id), ephemeral: true });
         return;
       }
       if (action === "avatar" || action === "banner") {

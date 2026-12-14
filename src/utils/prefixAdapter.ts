@@ -15,7 +15,8 @@ import type { PrefixCommand, SlashCommand } from "@/types";
 import { panelMessage } from "@/utils/discord";
 
 function sanitizeMessageOptions(options: Record<string, unknown>): MessageCreateOptions {
-  const sanitized = { ...options } as MessageCreateOptions & { flags?: number };
+  const { ephemeral: _ephemeral, ...messageOptions } = options;
+  const sanitized = { ...messageOptions } as MessageCreateOptions & { flags?: number };
   if (typeof sanitized.flags === "number") {
     sanitized.flags &= ~MessageFlags.Ephemeral;
   }
