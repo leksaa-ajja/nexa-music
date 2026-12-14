@@ -101,7 +101,7 @@ export function buildPanel(options: PanelOptions): ContainerBuilder {
     : options.eyebrow
       ? `ERA !  /  ${options.eyebrow}`
       : "ERA !";
-  const eyebrow = `### ${label}\\n`;
+  const eyebrow = `### ${label}\n`;
   const header = `${eyebrow}## ${options.title}`;
 
   container.addTextDisplayComponents(new TextDisplayBuilder().setContent(header));
