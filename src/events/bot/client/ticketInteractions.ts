@@ -139,15 +139,7 @@ export default function registerTicketInteractions(client: NexaClient): void {
         await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Wrong server", description: "Tickets can only be opened in the official ERA MANAGER support server." } }));
         return;
       }
-      const existing = db.get<TicketRow>("SELECT * FROM tickets WHERE guild_id = ? AND creator_id = ? AND status = 'open'", [interaction.guildId, interaction.user.id]);
-      if (existing) {
-        const openChannel = await interaction.guild.channels.fetch(existing.channel_id).catch(() => null);
-        if (openChannel) {
-          await interaction.reply(panelReply({ ephemeral: true, panel: { title: "You already have an open ticket", description: "Continue your conversation here: <#" + existing.channel_id + ">." } }));
-          return;
-        }
-        db.run("UPDATE tickets SET status = 'deleted' WHERE channel_id = ?", [existing.channel_id]);
-      }
+      // Members may open multiple tickets; each request creates a separate channel.
       await interaction.deferReply({ ephemeral: true });
       // Explicitly type each overwrite. This avoids Discord.js inferring an
       // unintended overwrite type and guarantees access for creator, owner and bot.
@@ -203,18 +195,24 @@ export default function registerTicketInteractions(client: NexaClient): void {
           topic: "ERA MANAGER support ticket · Creator " + interaction.user.id,
           permissionOverwrites: overwrites,
         }) as TextChannel;
-        try {
-          db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
-        } catch (error) {
-          // A second click/process may have won the unique active-ticket insert.
-          // Remove the losing channel so it cannot leave an orphan or duplicate welcome.
-          await ticketChannel.delete("Duplicate ticket creation prevented").catch(() => null);
-          const active = db.get<TicketRow>("SELECT * FROM tickets WHERE guild_id = ? AND creator_id = ? AND status = 'open'", [interaction.guildId, interaction.user.id]);
-          if (active) {
-            await interaction.editReply(panelEdit({ panel: { title: "You already have an open ticket", description: "Continue your conversation here: <#" + active.channel_id + ">." } }));
-            return;
-          }
-          throw error;
+        db.run("INSERT INTO tickets (channel_id, guild_id, creator_id, status, created_at) VALUES (?, ?, ?, 'open', ?)", [ticketChannel.id, interaction.guildId, interaction.user.id, Date.now()]);
+        // Re-apply member overwrites and verify effective access after Discord creates the channel.
+        await ticketChannel.permissionOverwrites.edit(interaction.user.id, {
+          ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true,
+        });
+        await ticketChannel.permissionOverwrites.edit(interaction.guild.ownerId, {
+          ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true,
+          ManageMessages: true, ManageChannels: true,
+        });
+        const creatorMember = await interaction.guild.members.fetch(interaction.user.id);
+        const ownerMember = await interaction.guild.members.fetch(interaction.guild.ownerId);
+        const creatorPermissions = ticketChannel.permissionsFor(creatorMember);
+        const ownerPermissions = ticketChannel.permissionsFor(ownerMember);
+        if (!creatorPermissions?.has(PermissionFlagsBits.ViewChannel) || !creatorPermissions.has(PermissionFlagsBits.SendMessages)) {
+          throw new Error("Ticket creator is missing effective ViewChannel/SendMessages permissions");
+        }
+        if (!ownerPermissions?.has(PermissionFlagsBits.ViewChannel)) {
+          throw new Error("Server owner is missing effective ViewChannel permission");
         }
         // Only the request that successfully inserted the active ticket sends
         // the single welcome/control message.
