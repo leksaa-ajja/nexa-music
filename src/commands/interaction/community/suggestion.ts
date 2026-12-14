@@ -1,5 +1,5 @@
 /**
- * ERA MANAGER feature suggestion command.
+ * Era ! feature suggestion command.
  */
 import { ApplicationCommandOptionType, ChannelType } from "discord.js";
 import { panelMessage, panelReply } from "@/utils/discord";
@@ -9,7 +9,7 @@ const SUGGESTION_CHANNEL_ID = "1575993080820142181";
 
 const command: SlashCommand = {
   name: "suggestion",
-  description: "Send a feature suggestion to the Era Manager team.",
+  description: "Send a feature suggestion to the Era ! team.",
   category: "community",
   options: [
     { name: "idea", description: "What would you like to see added?", type: ApplicationCommandOptionType.String, required: true, maxLength: 100 },
@@ -34,7 +34,7 @@ const command: SlashCommand = {
       ] } }),
       allowedMentions: { parse: [], users: [] },
     });
-    await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Suggestion submitted", description: "Thanks for sharing your idea. The ERA MANAGER team can now review it." } }));
+    await interaction.reply(panelReply({ ephemeral: true, panel: { title: "Suggestion submitted", description: "Thanks for sharing your idea. The Era ! team can now review it." } }));
   },
 };
 export default command;
