@@ -16,11 +16,21 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.db = void 0;
 const node_fs_1 = require("node:fs");
 const node_path_1 = __importDefault(require("node:path"));
-const storageDir = node_path_1.default.join(process.cwd(), "storage");
-const storageFile = node_path_1.default.join(storageDir, "nexa.sqlite");
-if (!(0, node_fs_1.existsSync)(storageDir)) {
-    (0, node_fs_1.mkdirSync)(storageDir, { recursive: true });
+// Resolve storage relative to the project root, not the process working
+// directory. Shard managers and hosting panels can launch workers from a
+// different cwd after a restart; using cwd here can silently create a fresh DB.
+const projectStorageDir = node_path_1.default.resolve(__dirname, "../../storage");
+const storageDir = process.env.ERA_DATA_DIR
+    ? node_path_1.default.resolve(process.env.ERA_DATA_DIR)
+    : projectStorageDir;
+const storageFile = process.env.DATABASE_PATH
+    ? node_path_1.default.resolve(process.env.DATABASE_PATH)
+    : node_path_1.default.join(storageDir, "nexa.sqlite");
+const databaseDirectory = node_path_1.default.dirname(storageFile);
+if (!(0, node_fs_1.existsSync)(databaseDirectory)) {
+    (0, node_fs_1.mkdirSync)(databaseDirectory, { recursive: true });
 }
+console.log(`[DATABASE] Using persistent SQLite file: ${storageFile}`);
 function createAdapter() {
     const runtimeRequire = eval("require");
     const isBunRuntime = typeof globalThis.Bun !== "undefined";
