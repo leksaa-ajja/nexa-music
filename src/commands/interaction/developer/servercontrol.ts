@@ -24,6 +24,7 @@ const command: SlashCommand = {
         { name: "Server overview", value: "overview" },
         { name: "Invite intelligence", value: "invites" },
         { name: "Vanity status", value: "vanity" },
+        { name: "Role permission audit", value: "role-audit" },
       ],
     },
   ],
@@ -87,6 +88,55 @@ const command: SlashCommand = {
             "Vanity URL changes are controlled by Discord server eligibility and permissions.",
             "This module reports the current state only; it does not claim to change or reserve vanity URLs.",
           ],
+        },
+      }));
+      return;
+    }
+
+    if (action === "role-audit") {
+      const roles = await guild.roles.fetch().catch(() => null);
+      if (!roles) {
+        await interaction.reply(panelReply({
+          ephemeral: true,
+          panel: {
+            title: "Role data unavailable",
+            description: "Discord did not return the server role list. Check the bot's role visibility and try again.",
+          },
+        }));
+        return;
+      }
+
+      const riskyPermissions = [
+        "Administrator",
+        "ManageGuild",
+        "ManageRoles",
+        "ManageChannels",
+        "ManageWebhooks",
+        "BanMembers",
+        "KickMembers",
+        "ModerateMembers",
+        "MentionEveryone",
+        "ManageGuildExpressions",
+      ] as const;
+      const elevated = [...roles.values()]
+        .filter((role) => !role.managed && !role.everyone && riskyPermissions.some((permission) => role.permissions.has(permission)))
+        .sort((a, b) => b.position - a.position)
+        .slice(0, 20);
+
+      const lines = elevated.length
+        ? elevated.map((role) => {
+            const grants = riskyPermissions.filter((permission) => role.permissions.has(permission));
+            return "<@&" + role.id + "> — " + grants.map((permission) => "`" + permission + "`").join(", ") + (role.managed ? " (integration role)" : "");
+          })
+        : ["No non-managed roles with the selected elevated permissions were found."];
+
+      await interaction.reply(panelReply({
+        ephemeral: true,
+        panel: {
+          eyebrow: "ERA ! / SECURITY REVIEW",
+          title: "Role Permission Audit",
+          description: "Read-only review of roles with elevated server permissions. This does not change roles or permissions.",
+          lines,
         },
       }));
       return;
