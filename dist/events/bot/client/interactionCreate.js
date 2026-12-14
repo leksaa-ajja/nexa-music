@@ -57,16 +57,20 @@ function registerInteractionCreate(client) {
             const benefitName = accessType === "no_prefix" ? "No-Prefix Access" : "Special Access";
             const expiry = (0, access_1.formatExpiry)(result.record.expires_at);
             try {
+                const expiryUnix = Math.floor(result.record.expires_at / 1000);
                 await interaction.user.send((0, discord_1.panelMessage)({
                     panel: {
                         eyebrow: "Era ! / Access Confirmation",
-                        title: benefitName + " unlocked",
+                        title: accessType === "no_prefix" ? "No-Prefix unlocked" : "Special Access unlocked",
                         lines: [
-                            "Your " + benefitName + " is now active until **" + expiry + "**.",
+                            "✅ Your **" + benefitName + "** is active until <t:" + expiryUnix + ":F> (<t:" + expiryUnix + ":R>).",
+                            "",
                             accessType === "no_prefix"
-                                ? "You can now run supported Era ! prefix commands without typing the server prefix in any server where the bot is available."
-                                : "Your temporary Special Access entitlement is active for eligible premium features.",
-                            "When it expires, return to the official claim channel and press the claim button again.",
+                                ? "Try it in any server where Era ! is available — type `play your favourite song` and skip the prefix."
+                                : "Premium-only commands and customization are now available on your account for 3 weeks.",
+                            "",
+                            "---",
+                            "When it expires, return to the [Era ! Support Server](https://discord.com/channels/1575257969854119936) and press **" + (accessType === "no_prefix" ? "Claim 3 weeks" : "Claim Special Access") + "** again.",
                         ],
                     },
                 }));
