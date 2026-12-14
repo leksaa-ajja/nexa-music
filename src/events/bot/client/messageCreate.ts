@@ -45,6 +45,11 @@ export default function registerMessageCreate(client: NexaClient): void {
         return;
       }
 
+      if (command.premiumOnly && !getAccess(message.author.id, "special")) {
+        await message.channel.send(panelMessage({ panel: { eyebrow: "Era ! / Special Access", title: "Special Access required", description: "This feature requires active Special Access. Claim it from the official access panel." } }));
+        return;
+      }
+
       if (command.voteOnly && !getAccess(message.author.id, "special")) {
         const voted = await hasTopggVote(client, message.author.id);
         if (!voted) {
