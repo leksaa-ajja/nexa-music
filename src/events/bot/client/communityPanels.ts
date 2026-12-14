@@ -40,7 +40,15 @@ async function publishPanel(client: NexaClient, key: string, channelId: string, 
     components,
   };
   const saved = db.get<{ channel_id: string; message_id: string }>("SELECT channel_id, message_id FROM community_panels WHERE panel_key = ?", [key]);
-  const existing = saved?.channel_id === channelId ? await textChannel.messages.fetch(saved.message_id).catch(() => null) : null;
+  const recent = await textChannel.messages.fetch({ limit: 100 });
+  const matching = [...recent.values()]
+    .filter((message) => message.author.id === client.user?.id
+      && message.components.some((row) => row.components.some((component: any) => component.customId === buttonId)))
+    .sort((a, b) => b.createdTimestamp - a.createdTimestamp);
+  const existing = matching.find((message) => message.id === saved?.message_id) ?? matching[0] ?? null;
+  // Keep one canonical panel for this feature and clean up older duplicates.
+  await Promise.all(matching.filter((message) => message.id !== existing?.id)
+    .map((message) => message.delete().catch(() => null)));
   if (existing) {
     await existing.edit(panelEdit(panel));
     db.run("UPDATE community_panels SET channel_id = ?, message_id = ? WHERE panel_key = ?", [channelId, existing.id, key]);
