@@ -84,7 +84,7 @@ v3 introduces four new commands (`/search`, `/bassboost`, `/speed`, `/grab`), fu
 
 Supported platforms depend on your Lavalink configuration and plugins.
 
-## Feature Set
+## Feature Set\n\n### Prefix settings\n\n- `-prefix view` - Show this server's current prefix\n- `-prefix set !` - Set a custom prefix (Manage Server required)\n- `-prefix reset` - Restore the default prefix\n\nThe configured prefix is stored separately for each server. All existing music slash commands are already exposed through the hybrid prefix adapter, so no duplicate music command implementations were added.
 
 ### Music
 
